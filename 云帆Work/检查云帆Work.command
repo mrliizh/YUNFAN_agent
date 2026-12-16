@@ -2,7 +2,12 @@
 set -u
 umask 077
 cd "${0:A:h}/Yunfan-Work-Standard" || exit 1
-echo "云帆 Work 2.1 · 环境检查"
+app_version="$(./Start.command --version)" || exit 1
+if [[ "${1:-}" == --version ]]; then
+  printf '%s\n' "$app_version"
+  exit 0
+fi
+echo "云帆 Work $app_version · 环境检查"
 echo "检查本机配置并只读查询课堂 OA 和知识库。不会办理业务，也不向模型发送资料。"
 result=0
 ./Start.command --check || result=1

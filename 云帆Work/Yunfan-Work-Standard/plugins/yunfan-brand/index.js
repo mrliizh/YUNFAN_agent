@@ -4,7 +4,7 @@
 //   GET /api/yunfan/kb            知识库：有哪些库、每个库有哪些文档（WeKnora，只读 key）
 //   GET /api/yunfan/kb/chunks?id= 某篇文档切成了哪些片
 //   GET /api/yunfan/skills        已装的技能（$DSH_HOME/skills/*/SKILL.md）
-//   GET /api/yunfan/config        OA / 知识库网页地址
+//   GET /api/yunfan/config        版本号、OA 和知识库网页地址
 import {identified} from '../yunfan-write-guard/read-policy.js'
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -87,7 +87,7 @@ export function routes(ctx) {
       const ok=x.ok && Array.isArray(x.body.forms) && x.body.forms.every(f=>f?.form_code && f.name)
       return json(200,{ok,forms:ok ? x.body.forms : []})
     }),
-    r('/api/yunfan/config', async () => json(200, { ok: true, oaWeb: oaBase(), kbWeb: env('YUNFAN_KB_URL').replace(/\/api\/v1\/?$/, '') })),
+    r('/api/yunfan/config', async () => json(200, { ok: true, appVersion: env('YUNFAN_VERSION'), oaWeb: oaBase(), kbWeb: env('YUNFAN_KB_URL').replace(/\/api\/v1\/?$/, '') })),
     r('/api/yunfan/me', async () => {
       const x=await oa('/api/v1/whoami')
       return json(200, x.ok && x.body.工号 ? {ok:true,me:x.body} : {ok:false})

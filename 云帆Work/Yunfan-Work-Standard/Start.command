@@ -4,6 +4,18 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
 ROOT="$PWD"
+fail() { echo "云帆 Work 启动失败。$1" >&2; exit 1; }
+# 无需装运行环境或配置账号就能检查版本。只把校验过的版本号传给工作台。
+[ -r "$ROOT/../VERSION" ] || fail '找不到 VERSION。'
+YUNFAN_VERSION="$(<"$ROOT/../VERSION")"
+part='(0|[1-9][0-9]*)'
+format="^$part\\.$part\\.$part(-rc\\.$part|\\+dev)?$"
+[[ "$YUNFAN_VERSION" =~ $format ]] || fail 'VERSION 格式错误，请使用 X.Y.Z、X.Y.Z+dev 或 X.Y.Z-rc.N。'
+if [ "${1:-}" = --version ]; then
+  printf '%s\n' "$YUNFAN_VERSION"
+  exit 0
+fi
+export YUNFAN_VERSION
 export DSH_HOME="$ROOT/home"
 APP="$ROOT/../.runtime/DeepSeek Harness.app/Contents"
 officebin="$APP/Resources/runtime/primary-runtime/dependencies/python/bin"
@@ -14,7 +26,6 @@ fi
 export AGENTS_HOME="$DSH_HOME/agents"
 export DSH_PERMISSION_MODE=workspace-write
 DSH="$APP/Resources/runtime/cli/bin/dsh"
-fail() { echo "云帆 Work 启动失败。$1" >&2; exit 1; }
 [ -x "$DSH" ] && [ -x "$APP/MacOS/DeepSeek Harness" ] || fail '请将 DeepSeek Harness 桌面版安装到「应用程序」。'
 [ "$("$DSH" --version)" = "0.3.0-rc.1" ] || fail '此课堂版本配套 DeepSeek Harness 0.3.0-rc.1，请核对版本。'
 PAIR_ENV="$ROOT/../../云帆Work-2.0/Yunfan-Work-Standard/yunfan.env"
