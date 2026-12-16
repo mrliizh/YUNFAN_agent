@@ -11,9 +11,9 @@
       "bundles": [
         "@deepseek-ai/dsh-base",
         "@deepseek-ai/dsh-web-app",
+        "dsh-yunfan-write-guard",
         "@wxg-prc-cpg/dsh-weknora",
-        "dsh-yunfan-brand",
-        "dsh-yunfan-write-guard"
+        "dsh-yunfan-brand"
       ]
     }
   }

@@ -1,69 +1,127 @@
-import { execFile } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
-import { join } from 'node:path'
-import { existsSync } from 'node:fs'
-const run=fileURLToPath(new URL('../../scripts/office.py',import.meta.url))
-export function analysis(q,data){
-  if(!/^\d{4}Q[1-4]$/.test(q)||!data?.source||data.unit!=='元'||!data.rows?.length)throw Error('该季度暂无可核实的 OA 数据。')
-  const period=String(data.quarter).replace(/\s/g,'').replace(/年第([一二三四1-4])季度/,(_,i)=>'Q'+({一:1,二:2,三:3,四:4}[i]||i))
-  if(q!==period)throw Error('返回的季度不符，未生成报告。')
-  const rows=data.rows.map(r=>{
-    if(!r.部门||![r.合计,r.预算].every(Number.isFinite))throw Error('部门数据不完整。')
-    return {name:r.部门,actual:r.合计,budget:r.预算,over:Math.round((r.合计-r.预算)*100)/100}
-  }).sort((a,b)=>b.over-a.over)
-  return {quarter:q,source:data.source,rows,top:rows.filter(r=>r.over>0).slice(0,3)}
+// 纯计算，无网络、持久化或 OA 写权限。金额统一按分运算。
+const DAY = 86400000
+const iso = ms => new Date(ms).toISOString().slice(0, 10)
+function date(value) {
+  const ms = Date.parse(String(value) + 'T00:00:00Z')
+  if (!Number.isFinite(ms) || iso(ms) !== value) throw Error('需要有效的日期 YYYY-MM-DD')
+  return ms
 }
-export function summary({quarter,rows,top,source}){
-  const total=(items,key)=>items.reduce((s,v)=>s+Math.round(v[key]*100),0)/100
-  const fmt=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:2})
-  const count=rows.filter(r=>r.over>0).length
-  const net=total(rows,'over')
-  const ranking=top.length ? '其中超支最多的 '+top.length+' 个部门合计超支 '+fmt(total(top,'over'))+' 元（'+top.map(r=>r.name+' '+fmt(r.over)+' 元').join('、')+'）。' : ''
-  return quarter+' 共 '+rows.length+' 个部门，实际 '+fmt(total(rows,'actual'))+' 元，预算 '+fmt(total(rows,'budget'))+' 元，'+(net>0?'净超支 '+fmt(net)+' 元':net<0?'结余 '+fmt(-net)+' 元':'收支与预算持平')+'。共 '+count+' 个部门超支。'+ranking+'来源为'+source+'。'
+export function calendar(now = new Date()) {
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(now)
+  const ms = date(today)
+  const monday = ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY
+  const week = offset => Object.fromEntries([...'一二三四五六日'].map((d, i) => ['周' + d, iso(monday + (offset*7 + i)*DAY)]))
+  return { 时区: 'Asia/Shanghai', 今天: today, 上周: week(-1), 本周: week(0), 下周: week(1) }
 }
-export function payload(state,a){
-  if(!state?.me?.工号||!state.skills.has('yunfan-templates'))throw Error('请先读取本人身份并加载 yunfan-templates。')
-  const base={name:state.me.姓名,dept:state.me.部门,level:state.me.职级,kind:a.kind}
-  if(a.kind==='pptx')return {...base,...analysis(a.quarter,state.stats.get(a.quarter))}
-  const invoice=state.details.get(a.application_no)
-  if(a.application_no&&(!invoice||invoice.form_code!=='TRIP'||invoice.application_no!==a.application_no))throw Error('请先核实本人出差申请详情。')
-  if(!['xlsx','docx'].includes(a.kind))throw Error('不支持的文件类型。')
-  if(!state.docs.length||!state.skills.has('yunfan-travel'))throw Error('请先核对制度原文和差旅技能。')
-  if(!invoice&&state.schema?.form_code!=='TRIP')throw Error('请先查出差表单。')
-  const trip=invoice?.data||a.trip
-  if(!trip?.purpose||!trip.destination||!trip.transport_mode||!a.basis?.trim())throw Error('缺少行程、交通、事由或制度依据。')
-  if(!invoice&&state.intent){
-    const x=state.intent
-    if(x.from!==trip.start_date||x.to!==trip.end_date||x.city!==trip.destination)
-      throw Error('本人原始行程为 '+x.city+' '+x.from+' 至 '+x.to+'，请按该日期制作草稿。')
+function integer(n, min = 0) {
+  if (!Number.isSafeInteger(n) || n < min) throw Error('数量或计算结果超出范围')
+  return n
+}
+function cents(n) {
+  if (typeof n !== 'number' || !/^\d+(\.\d{1,2})?$/.test(String(n))) throw Error('金额需为非负数字，最多两位小数')
+  return integer(Math.round(n * 100))
+}
+function compare(rows) {
+  if (!Array.isArray(rows) || !rows.length || rows.length > 500) throw Error('请提供 OA 费用统计 rows 数组')
+  const names = new Set()
+  let actual = 0, budget = 0
+  const departments = rows.map(({部门, 合计, 预算, 超支额}) => {
+    if (typeof 部门 !== 'string' || !部门.trim() || names.has(部门.trim())) throw Error('部门缺失或重复')
+    names.add(部门.trim())
+    const a = cents(合计), b = cents(预算)
+    actual = integer(actual + a)
+    budget = integer(budget + b)
+    const diff = (a-b)/100
+    if (超支额 != null && 超支额 !== diff) throw Error('请重新核对 ' + 部门 + ' 的原始统计')
+    return { 部门, 合计, 预算, 超支额:diff }
+  }).sort((a,b) => b.超支额 - a.超支额)
+  const over = departments.filter(row => row.超支额 > 0)
+  const sum = list => list.reduce((acc,row) => acc + cents(row.超支额), 0)/100
+  const top = over.slice(0,3)
+  return { 单位:'元', 部门数:departments.length, 实际合计:actual/100, 预算合计:budget/100,
+    净差额:(actual-budget)/100, 超支部门数:over.length, 超支额合计:sum(over), 前三名:top, 前三名超支合计:sum(top), 部门明细:departments }
+}
+export function calculate({ rows, lines, start_date, end_date, deadline_days }, now) {
+  const result = { ...calendar(now) }
+  if (start_date != null || end_date != null || deadline_days != null) {
+    const start = date(start_date), end = date(end_date)
+    const nights = integer((end-start)/DAY)
+    result.期间 = { 开始: start_date, 结束: end_date, 自然日: nights+1, 跨夜数: nights, 结束至今天数: (date(result.今天)-end)/DAY }
+    if (deadline_days != null) {
+      const due = iso(end + integer(deadline_days) * DAY)
+      Object.assign(result.期间, { 截止日期: due, 已逾期: result.今天 > due })
+    }
   }
-  const days=(Date.parse(trip.end_date)-Date.parse(trip.start_date))/86400000
-  if(!Number.isInteger(days)||days<0||days>90||![trip.transport_budget,trip.local_transport_budget,trip.lodging_per_night].every(v=>Number.isFinite(v)&&v>=0)||!Number.isInteger(trip.nights??days)||(trip.nights??days)<0)throw Error('请先核对起止日期、晚数和分项金额。')
-  const total=trip.transport_budget+(trip.nights??days)*trip.lodging_per_night+trip.local_transport_budget
-  if(invoice&&Math.abs(total-invoice.amount)>0.005)throw Error('明细与原单合计不符。')
-  return {...base,trip:{...trip,nights:trip.nights??days},no:invoice?.application_no||'预算草稿 · 尚未提交',basis:a.basis}
+  if (rows != null) result.费用分析 = compare(rows)
+  if (lines != null) {
+    if (!Array.isArray(lines) || !lines.length || lines.length > 500) throw Error('请提供 1 至 500 项费用')
+    let total = 0
+    result.明细 = lines.map(({label, unit_price, quantity = 1}) => {
+      if (typeof label !== 'string' || !label.trim()) throw Error('缺少费用项目')
+      const amount = integer(cents(unit_price) * integer(quantity, 1))
+      total = integer(total + amount)
+      return { 项目: label, 单价: unit_price, 数量: quantity, 小计: amount/100 }
+    })
+    result.合计元 = total/100
+  }
+  return result
 }
-export function officeDefinition(getState){
-  return {name:'yunfan_office',description:'按当前对话核实的 OA 数据制作一份文件。PPT 传 quarter。出差已有单号先查详情，传 application_no 和 basis。未提交的行程草稿传完整 TRIP 表单 data 到 trip 和制度条款到 basis。失败时只重做文件。',
-    parameters:{type:'object',properties:{kind:{type:'string',enum:['pptx','docx','xlsx']},quarter:{type:'string'},application_no:{type:'string'},basis:{type:'string'},trip:{type:'object',additionalProperties:true}},required:['kind'],additionalProperties:false},
-    output:{schema:{type:'string'},render:(_,v)=>[{type:'text',text:v}]},
-    async execute(args,exec){
-      const data=payload(getState(exec),args)
-      const {file,path}=await produce(data,exec.signal)
-      const brief=data.kind==='pptx'?summary(data)+'\n':''
-      return '已生成并回读校验。请按以下摘要和链接交付，不添加个人单据或推断统计口径。\n'+brief+'['+file+']('+path+')'
-    }}
+
+const day = { type: 'string', description: 'YYYY-MM-DD，按上海时间' }
+export const officeTool = {
+  name: 'yunfan_check', host: 'independent', isConcurrencySafe: () => true,
+  description: '只读。空参数查今天和上、本、下周各日日期。可传起止日算天数、晚数和距今时间，deadline_days 取现行报销期限。lines 按元逐行精确计算单价×数量和总额，已是总额时数量填 1。可传 query_expense_stats 的完整 rows 计算部门超支排名、前三名合计与净差额。不会核准或提交单据。',
+  parameters: { type:'object', additionalProperties:false, properties:{
+    rows:{type:'array',items:{type:'object',required:['部门','合计','预算'],properties:{
+      部门:{type:'string'},合计:{type:'number'},预算:{type:'number'},超支额:{type:'number'}
+    }}},
+    start_date:day, end_date:day, deadline_days:{ type:'integer',minimum:0 },
+    lines: { type:'array', items:{ type:'object', required:['label','unit_price'], additionalProperties:false,
+      properties:{ label:{type:'string'}, unit_price:{type:'number',minimum:0}, quantity:{type:'integer',minimum:1} } } }
+  } },
+  output: { schema:{type:'string'}, render:(_, value) => [{type:'text', text:value}] },
+  async execute(args) { return JSON.stringify(calculate(args)) }
 }
-export async function produce(data,signal){
-      const dir=process.env.YF_WORK
-      const file=await new Promise((resolve,reject)=>{
-        const proc=execFile(process.env.YF_PYTHON,['-I',run],{cwd:dir,timeout:25000,signal,env:{PATH:'/usr/bin:/bin',LANG:'en_US.UTF-8'}},(err,out)=>{
-          if(err)return reject(Error('文件生成或回读失败，请只重新生成文件。'))
-          resolve(out.trim())
-        })
-        proc.stdin.end(JSON.stringify(data))
-      })
-      const path=join(dir,'云帆Work产出',file)
-      if(!existsSync(path))throw Error('文件未找到，请重新生成。')
-      return {file,path}
+
+const names = { TRIP:'出差申请', TRAVEL_EXPENSE:'差旅报销', LEAVE:'请假调休', DISCOUNT:'报价折扣', COUPON:'优惠券发放', SEAL:'合同用印' }
+const labels = {
+  trip_no:'关联出差单', description:'说明', over_standard_approval_no:'超标审批单', destination:'目的地', start_date:'开始日期', end_date:'结束日期',
+  purpose:'事由', visit_target:'拜访对象', transport_mode:'交通方式', transport_budget:'往返交通费（元）', lodging_per_night:'住宿单价（元）',
+  nights:'晚数', local_transport_budget:'市内交通费（元）', over_standard_reason:'超标说明', leave_type:'假别', days:'天数', reason:'原因', medical_cert:'医院证明',
+  doc_name:'文件', doc_type:'文件类型', counterparty:'对方单位', contract_amount:'合同金额（元）', seal_type:'印章', legal_review_no:'法务审核编号', copies:'份数',
+  customer_name:'客户', product:'产品', list_price:'原价（元）', discount:'折扣（折）', campaign_name:'活动', face_value:'面额（元）', quantity:'张数', threshold:'门槛（元）',
+  valid_days:'有效天数', channel:'渠道', type:'类型', date:'日期', amount:'金额（元）', invoice_no:'票号', invoice_title:'发票抬头', note:'备注'
+}
+const clean = x => String(typeof x === 'object' ? JSON.stringify(x) : x).replace(/[\r\n\t\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, ' ')
+const field = ([k, v]) => clean(Object.hasOwn(labels,k) ? labels[k] : k) + '　' + clean(v)
+function amount(code, data) {
+  let lines
+  if (code === 'TRAVEL_EXPENSE') lines = data.items.map(x => ({label:x.type, unit_price:x.amount}))
+  if (code === 'TRIP') {
+    const nights = integer(data.nights || (date(data.end_date)-date(data.start_date))/DAY)
+    lines = [{label:'往返',unit_price:data.transport_budget},{label:'市内',unit_price:data.local_transport_budget}]
+    if (nights) lines.push({label:'住宿',unit_price:data.lodging_per_night, quantity:nights})
+  }
+  if (code === 'COUPON') lines = [{label:'优惠券',unit_price:data.face_value,quantity:integer(data.quantity,1)}]
+  if (lines) return calculate({lines}).合计元
+}
+export function review(exec) {
+  const args = exec.arguments || {}
+  const end = '允许一次将立即写入 OA。如需修改，请先拒绝，再说明改动。'
+  if (exec.name.endsWith('withdraw_application')) {
+    return ['云帆 OA · 撤回申请','单号　' + clean(args.application_no || '未提供'),'原因　' + clean(args.reason || '未填写'), end].join('\n')
+  }
+  const {form_code:code, data} = args
+  const title = Object.hasOwn(names,code) ? names[code] : clean(code || '申请')
+  const rows = ['云帆 OA · 提交' + title]
+  if (!data || typeof data !== 'object') return rows.concat('参数异常，请拒绝并核对申请内容。').join('\n')
+  try {
+    const total = amount(code, data)
+    if (total != null) rows.push('合计　¥ ' + total.toLocaleString('zh-CN', {minimumFractionDigits:2}))
+  } catch { rows.push('无法核算合计，请先拒绝并核对金额。') }
+  for (const entry of Object.entries(data)) {
+    if (entry[0] !== 'items' || !Array.isArray(entry[1])) rows.push(field(entry))
+    else entry[1].forEach((it, i) => rows.push('第 ' + (i+1) + ' 笔　' + Object.entries(it || {}).map(field).join(' · ')))
+  }
+  return rows.concat(end).join('\n')
 }
