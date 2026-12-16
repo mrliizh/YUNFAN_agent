@@ -8,28 +8,62 @@ def git(*args):
     result=subprocess.run(['/usr/bin/git','-c','core.quotepath=false',*args],cwd=root,
         stdin=subprocess.DEVNULL,capture_output=True,check=True)
     return result.stdout.decode('utf-8',errors='replace')
-assert Path(git('rev-parse','--show-toplevel').strip()).resolve()==root
-assert (root/'.git').is_dir()
+
 def clean(s):
     s=re.sub(r'(?i)(?:sk-|yf_|ghp_|github_pat_|bearer\s+)[a-z0-9/_.+-]{12,}','[已隐藏]',s)
     return re.sub(r'(?i)((?:api_key|oa_key|kb_key|password|secret|access_token)[ \t]*[:=][ \t]*["\x27]?)[a-z0-9_+./=-]{12,}',r'\1[已隐藏]',s)
+
+def file_stats(args):
+    """一次获取状态、路径和行数。-z 下重命名的 numstat 会把两条路径独立输出。"""
+    fields=iter(git(*args,'--raw','--numstat','-z','--').split('\0'))
+    meta={}
+    for field in fields:
+        if not field:
+            break
+        if field.startswith(':'):
+            oldmode,newmode,_,_,status=field[1:].split()
+            first=next(fields)
+            old,path=(first,next(fields)) if status.startswith('R') else (None,first)
+            meta[old,path]=(status,oldmode,newmode)
+            continue
+        add,sub,path=field.split('\t',2)
+        old=None
+        if not path:
+            old,path=next(fields),next(fields)
+        status,oldmode,newmode=meta.pop((old,path))
+        yield status,old,path,add,sub,oldmode,newmode
+    if meta:
+        raise ValueError('Git 的文件状态和行数统计不一致，请刷新后重试。')
+
+
+PRIVATE=re.compile(r'(?:^|/)(?:\.runtime|node_modules|\.git|办公区|sessions|storages|logs|本机备份|outputs|\.credentials[^/]*)(?:/|$)|\.env(?:$|\.(?!example$))')
+
 def gitdiff(a,b):
-    args=['diff','--no-ext-diff','--no-textconv','--no-renames','--no-color',a]
-    if b:args.append(b)
+    args=['--literal-pathspecs','diff','--no-ext-diff','--no-textconv',
+          '--find-renames=50%','--no-color',a]
+    if b:
+        args.append(b)
     rows=[]
-    for item in git(*args,'--numstat','-z','--').split('\0'):
-        if not item:continue
-        n,d,p=item.split('\t',2)
-        show=not re.search(r'(?:^|/)(?:\.runtime|node_modules|\.git|办公区|sessions|storages|logs|本机备份|outputs|\.credentials[^/]*)(?:/|$)|\.env(?:$|\.(?!example$))',p)
-        if n=='-' or not show or int(n)+int(d)>8000:
+    for status,old,path,add,sub,oldmode,newmode in file_stats(args):
+        kind=status[0] if status[0] in 'RAD' else 'M'
+        paths=[old,path] if old is not None else [path]
+        mode_changed=oldmode!=newmode and kind in ('M','R')
+        only_rename=(status=='R100' and not mode_changed and (add,sub) in [('0','0'),('-','-')])
+        if only_rename:
+            lines=''
+        elif any(PRIVATE.search(p) for p in paths) or add=='-' or int(add)+int(sub)>8000:
             lines='文件内容未展开'
-            kind='M'
         else:
-            patch=git(*args,'--unified=2','--',p)
-            kind='A' if '\nnew file mode' in patch else 'D' if '\ndeleted file mode' in patch else 'M'
-            offset=patch.find('\n@@ ')
-            lines=clean(patch[offset+1:] if offset>=0 else patch)
-        rows.append(dict(path=p,add=n,sub=d,kind=kind,lines=lines.rstrip('\n')))
+            # 同时限定前后路径。只传新路径会令 Git 把整份文件当作新增。
+            patch=git(*args,'--unified=2','--',*paths)
+            _,sep,body=patch.partition('\n@@ ')
+            lines=clean(sep.lstrip('\n')+body).rstrip('\n')
+            if mode_changed:
+                lines=('文件模式 '+oldmode+' → '+newmode+'\n'+lines).rstrip('\n')
+            if not lines:
+                lines='空文件' if kind in ('A','D') else '没有可显示的文本差异'
+        rows.append(dict(path=path,oldPath=old,add=add,sub=sub,kind=kind,
+                         onlyRename=only_rename,lines=lines))
     return rows
 
 steps=[
@@ -40,23 +74,34 @@ steps=[
  ('优化版 → 桌面副本','v2.0-optimized','v2.0-desktop','桌面副本改变了模型凭据的来源','启动时从本机 DeepSeek Harness 读取模型凭据，课堂 OA 和知识库仍使用 2.0 原版配置。这里对比的是两份留存文件，无法确定这次编辑的具体时间或作者。'),
  ('2.0 → 桌面优化版','v2.0','v2.0-desktop','合并查看这两次改动','直接对比课堂版和桌面优化版。Start.command 在两步中都改过，这里只计算一次。')
 ]
-data=[]
-def entry(label,a,b,title,summary):
-    ids=[git('rev-parse','--short=8',t+'^{commit}').strip() if t else '工作区' for t in (a,b)]
-    data.append(dict(label=label,a=a,b=b,title=clean(title),summary=clean(summary),ids=ids,files=gitdiff(a,b)))
-for step in steps:entry(*step)
-marker=git('rev-list','-1','--first-parent','--grep=^基线 | 三版并排','HEAD').strip()
-if marker:
-    recent=git('rev-list','--first-parent','--max-count=20',marker+'..HEAD').splitlines()
-    for k in recent:
-        desc=git('show','-s','--format=%s%n%b',k).strip().split('\n',1)
-        entry('提交 '+k[:8],k+'^',k,desc[0],desc[1][:500] if len(desc)>1 else '可展开查看这次提交修改的文件。')
-    entry('当前未提交','HEAD',None,'已跟踪文件的待保存改动','这里对比本地工作区和最近一次提交。新增但尚未被 Git 跟踪的文件不显示内容。')
-payload=json.dumps(dict(items=data,time=datetime.datetime.now().strftime('%Y-%m-%d %H:%M')),ensure_ascii=False,
-                   separators=(',',':')).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
-text=(here/'页面模板.txt').read_text(encoding='utf-8').replace('__GIT_DATA__',payload)
-with tempfile.NamedTemporaryFile(mode='w',dir=here,encoding='utf-8',delete=False) as f:
-    f.write(text)
-os.replace(f.name,dest)
-print('已更新本地对比页，共',len(data),'组。')
+def generate():
+    assert Path(git('rev-parse','--show-toplevel').strip()).resolve()==root
+    assert (root/'.git').is_dir()
+    data=[]
+    def entry(label,a,b,title,summary,tag=None):
+        ids=[git('rev-parse','--short=8',t+'^{commit}').strip() if t else '工作区' for t in (a,b)]
+        data.append(dict(label=label,a=a,b=b,title=clean(title),summary=clean(summary),
+                         ids=ids,tag=tag,files=gitdiff(a,b)))
+    for step in steps:
+        entry(*step)
+    marker=git('rev-list','-1','--first-parent','--grep=^基线 | 三版并排','HEAD').strip()
+    if marker:
+        recent=git('rev-list','--first-parent','--max-count=20',marker+'..HEAD').splitlines()
+        for k in recent:
+            desc=git('show','-s','--format=%s%n%b',k).strip().split('\n',1)
+            tags=git('tag','--points-at',k,'--list','v*').splitlines()
+            tag=tags[0] if tags else None
+            entry(tag or '提交 '+k[:8],k+'^',k,desc[0],desc[1][:500] if len(desc)>1 else '',tag)
+        entry('当前未提交','HEAD',None,'已跟踪文件的待保存改动','这里对比本地工作区和最近一次提交。新增但尚未被 Git 跟踪的文件不显示内容。')
+    payload=json.dumps(dict(items=data,time=datetime.datetime.now().strftime('%Y-%m-%d %H:%M')),ensure_ascii=False,
+                       separators=(',',':')).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
+    text=(here/'页面模板.txt').read_text(encoding='utf-8').replace('__GIT_DATA__',payload)
+    with tempfile.NamedTemporaryFile(mode='w',dir=here,encoding='utf-8',delete=False) as f:
+        f.write(text)
+    os.replace(f.name,dest)
+    print('已更新本地对比页，共',len(data),'组。')
+
+
+if __name__=='__main__':
+    generate()
 

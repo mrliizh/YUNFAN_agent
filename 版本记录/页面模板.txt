@@ -7,7 +7,7 @@ header{background:#132a44;color:#fff}header>div,main,footer{max-width:1200px;mar
 header>div{display:flex;align-items:center;justify-content:space-between;height:74px;gap:16px}header b{font-size:19px;letter-spacing:.3px}
 header span{font-size:13px;color:#c6d5e7}svg{vertical-align:middle;margin:-4px 10px 0 0}
 main{display:grid;grid-template-columns:234px minmax(0,1fr);gap:40px;margin:36px auto 0}
-aside{align-self:start;position:sticky;top:20px}aside p,footer,p{margin:0}aside h2{font-size:13px;color:#61748c;margin:12px 12px 10px}button,input{font:inherit;color:inherit}button,summary{cursor:pointer}
+aside{align-self:start;position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto}aside p,footer,p{margin:0}aside h2{font-size:13px;color:#61748c;margin:12px 12px 10px}button,input{font:inherit;color:inherit}button,summary{cursor:pointer}
 nav button{background:transparent;text-align:left;width:100%;border:0;border-radius:9px;padding:11px 12px;margin:1px 0;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:550}
 nav button i{font:12px ui-monospace,monospace;color:#687e98}
 nav button:hover,summary:hover{background:#eef3fa}nav button[aria-pressed=true]{background:#dce9fd;color:#144caa;font-weight:650}nav button[aria-pressed=true] i{color:#144caa}
@@ -27,15 +27,102 @@ pre{margin:0 0 10px;font:12px/1.65 ui-monospace,Menlo,monospace;max-height:505px
 pre span{display:block;padding:1px 15px}pre .add{background:#e5f6ec;color:#075c3f}pre .del{background:#ffeded;color:#903437}pre .hunk{color:#245f9f;background:#e1ebfa}
 .empty{padding:28px;text-align:center;color:#65748a}.tip{color:#697b91;font-size:13px;margin-bottom:12px}
 footer{padding:24px 32px 40px;font-size:13px;color:#62748a}
-@media(max-width:850px){main{grid-template-columns:1fr;gap:12px;margin-top:12px}main,header>div,footer{padding-left:16px;padding-right:16px}aside{position:static}nav{display:grid;grid-template-columns:1fr 1fr;gap:3px}nav button{font-size:13px;padding:9px 6px}nav button i{display:none}aside p{margin:9px 0;padding-top:9px}
+@media(max-width:850px){main{grid-template-columns:1fr;gap:12px;margin-top:12px}main,header>div,footer{padding-left:16px;padding-right:16px}aside{position:static;max-height:none}nav{display:grid;grid-template-columns:1fr 1fr;gap:3px}nav button{font-size:13px;padding:9px 6px}nav button i{display:none}aside p{margin:9px 0;padding-top:9px}
 .card{padding:18px 16px 0}h1{font-size:22px}#nums{gap:10px}#nums b{font-size:16px}header span{font-size:11px;max-width:130px}summary{gap:7px;padding:12px 9px}.stat{font-size:11px}.file small{font-size:11px}}
+/* 重命名与内容变化分别展示。 */
+#notes {margin-top:8px;color:#53667d;font-size:14px}
+#notes summary {width:fit-content;color:#215eaa;font-size:13px;padding:0 8px 0 0;gap:6px}
+#notes p {white-space:pre-line;padding:10px 0 4px;overflow-wrap:anywhere}
+#nums {margin-top:15px;padding:12px 0;gap:25px}
+#nums>span {display:flex;align-items:center}
+.ren {color:#6752a8}
+#filters {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#filters button {font-size:14px;background:transparent;border:1px solid transparent;padding:6px 12px;border-radius:7px;display:flex;align-items:center;gap:7px;color:#50667d}
+#filters button b {font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+#filters button:hover {background:#e6ecf5}
+#filters button[aria-pressed=true] {color:#1b509e;background:white;border-color:#cbd9ef;font-weight:600;box-shadow:0 1px 3px #122d5210}
+[hidden]{display:none!important}
+summary {gap:11px;padding:15px 18px}
+summary::before {flex-shrink:0}
+.flag.ren {color:#5d4895;background:#f1edfb}
+.flag.mixed {color:#5742a0;background:#ede7fe}
+.flag {padding:3px 8px;font-weight:600;letter-spacing:.02em}
+.file strong {display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 9px;font-size:15px;line-height:1.5}
+.file strong code {font-size:12px;color:#617289;font-weight:400;overflow-wrap:anywhere}
+.trail {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;color:#526a85;font:12px/1.65 ui-monospace,Menlo,monospace;margin-top:4px;overflow-wrap:anywhere}
+.trail .from {color:#667386}
+.trail .to {color:#205594;font-weight:550}
+.trail b {color:#846ab9}
+.trail span {min-width:0}
+.pathOnly {font-size:12px;color:#607289;white-space:nowrap}
+.paths {background:#f5f7fb;padding:12px 20px;border-top:1px solid #e8ecf2;font-size:13px}
+.paths div {display:flex;gap:12px;align-items:baseline}
+.paths span {color:#60748b;flex-shrink:0}
+.paths code {color:#253e61;overflow-wrap:anywhere;line-height:1.7}
+.paths p {color:#52667e;margin-top:5px}
+.list details[open] summary {background:#f8faff}
+.toolbar {margin-top:22px}
+.toolbar h2 {margin-right:auto}
+.toolbar input {width:226px}
+@media(max-width:980px){
+ .toolbar{flex-wrap:wrap;align-items:center;gap:8px}
+ #filters{order:3;width:100%}
+ .toolbar input{width:235px;max-width:68%}
+ #nums{gap:8px 18px}
+}
+@media(max-width:620px){
+ header>div {height:62px;gap:6px}
+ header b {white-space:nowrap;font-size:16px}
+ header svg {width:21px;margin-right:6px}
+ header span {text-align:right;max-width:104px;font-size:11px;line-height:1.45}
+ nav button {padding:7px 6px}
+ aside p {font-size:12px;line-height:1.5}
+ aside p br+br {display:none}
+ h1 {font-size:19px}
+ #desc {font-size:14px}
+ .toolbar {margin-top:14px}
+ .toolbar input {font-size:13px;padding:6px 10px}
+ .toolbar h2 {font-size:16px}
+
+ .file strong{font-size:14px}
+ .file strong code,.file small,.trail{font-size:11px}
+ .list summary{display:grid;grid-template-columns:12px 1fr auto;gap:6px 8px;padding:12px}
+ .list summary::before{grid-row:1 / 3;align-self:start}
+ .file{grid-row:2;grid-column:2 / 4}
+ .flag{justify-self:start;padding:2px 7px}
+ .paths{padding:10px 14px;font-size:12px}
+ #filters{gap:3px}
+ #filters button{padding:6px 8px;font-size:13px;gap:5px}
+ #nums{gap:8px 14px;font-size:13px}
+ #nums b{font-size:17px}
+ #nums>span {white-space:nowrap}
+ .tip {font-size:12px}
+ .card {padding:15px 14px 0}
+ #pair {font-size:12px}
+}
+@media(max-width:360px){
+ header span {max-width:76px;font-size:10px}
+ header b {font-size:15px}
+ #filters button {font-size:12px;padding:5px;gap:3px}
+ #nums{gap:6px 9px}
+}
 </style></head><body>
 <header><div><b><svg width="26" height="27" viewBox="0 0 26 27" fill="none" aria-hidden="true"><path d="M7 6v15m0-6c0-5 12-1 12-9" stroke="#8fc9ff" stroke-width="2.3"/><g stroke="#e8f4ff" stroke-width="2"><circle cx="7" cy="5" r="3"/><circle cx="7" cy="22" r="3"/><circle cx="19" cy="5" r="3"/></g></svg>云帆 Work · 版本变化</b><span id="stamp"></span></div></header>
 <main><aside><h2>选择要比较的版本</h2><nav></nav><p>前六组来自留存文件。Git 记录了整理时的源码，无法还原当时每次操作的时间和作者。<br><br>此页只读，切换对比不会更改正在使用的程序。</p></aside>
-<section><div class="card"><div id="pair"></div><h1></h1><p id="desc"></p><div id="nums"></div></div>
-<div class="toolbar"><h2>文件改动</h2><input type="search" placeholder="搜索文件或功能" aria-label="搜索文件或功能"></div>
-<p class="tip">点击一行展开代码。<span class="add">＋ 绿色为新增</span>，<span class="del">− 红色为移除</span>，灰色为上下文。</p>
-<div class="list"></div></section></main>
+<section>
+<div class="card">
+  <div id="pair"></div><h1></h1><p id="desc"></p>
+  <details id="notes" hidden><summary>查看原始提交说明</summary><p></p></details>
+  <div id="nums"></div>
+</div>
+<div class="toolbar">
+  <h2>文件改动</h2>
+  <div id="filters" role="group" aria-label="筛选文件" hidden></div>
+  <input type="search" placeholder="搜索新旧路径或功能" aria-label="搜索新旧路径或功能">
+</div>
+<p class="tip" id="hint"></p>
+<div class="list"></div></section>
+</main>
 <footer>这是本机生成的页面，包含源码。之后双击同目录的「查看最新变化.command」即可刷新。页面不连接外部服务。</footer>
 <script type="application/json" id="data">__GIT_DATA__</script>
 <script>
@@ -44,33 +131,128 @@ function el(tag,t,c){const e=document.createElement(tag);e.textContent=t;if(c)e.
 $('#stamp').textContent='本地 Git　更新于 '+data.time;
 const names={'plugins/yunfan-write-guard/read-policy.js':'查单前核验身份，核对制度文号与标题','plugins/yunfan-brand/client.js':'工作台界面与交互','plugins/yunfan-brand/index.js':'工作台读取数据的接口','plugins/yunfan-write-guard/index.js':'工具调用与授权检查','plugins/yunfan-write-guard/office.js':'办公计算与表单核对','home/profiles/desktop/cordis.patch.yml':'桌面端提示词和运行参数','home/profiles/yunfan/cordis.patch.yml':'网页端提示词和运行参数','Start.command':'启动和配置来源','README.md':'使用说明','tests/standard.test.mjs':'标准版回归测试','agents/lead.md':'主助手提示词','agents/approval.md':'差旅办理提示词','agents/policy.md':'制度查询提示词','plugins/yunfan-write-guard/package.json':'业务插件的文件声明'};
 const skills={forms:'表单办理',policy:'制度查询',templates:'办公材料模板',travel:'差旅办理',analysis:'数据分析',redlines:'业务限制'};
-function label(p){const m=p.match(/yunfan-(\w+)\/SKILL.md$/);return names[p]||(m&&skills[m[1]]?skills[m[1]]+'技能':p.split('/').pop())}
-const search=$('input'),box=$('.list');let active;
-function render(){
-const key=search.value.trim().toLowerCase();box.replaceChildren();
-const rows=active.files.filter(f=>(label(f.path)+' '+f.path).toLowerCase().includes(key));
-rows.sort((a,b)=>Number(b.path.endsWith('/read-policy.js'))-Number(a.path.endsWith('/read-policy.js')));
-for(const f of rows){
- const det=el('details',''),s=el('summary',''),file=el('div','','file'),num=el('div','','stat');
- file.append(el('strong',label(f.path)),el('small',f.path));
- num.append(el('span','+'+f.add,'add'),document.createTextNode('  '),el('span','−'+f.sub,'del'));
- s.append(el('span',{A:'新增',D:'删除',M:'修改'}[f.kind],'flag '+({A:'add',D:'del'}[f.kind]||'')),file,num);
- det.append(s);
- det.addEventListener('toggle',()=>{if(!det.open||det.querySelector('pre'))return;
- const pre=el('pre','');for(const line of f.lines.split('\n'))pre.append(el('span',line||' ',line.startsWith('@@')?'hunk':line.startsWith('+')?'add':line.startsWith('-')?'del':''));det.append(pre)});
- box.append(det)
+function label(path){
+ const name=path.split('/').pop();
+ const skill=path.match(/yunfan-([\w-]+)\/SKILL\.md$/);
+ if(skill && skills[skill[1]])return skills[skill[1]]+'技能';
+ if(name==='AGENTS.md')return '开发约定';
+ if(/^启动.*\.command$/.test(name))return '工作台启动入口';
+ return names[path.split('Yunfan-Work-Standard/').pop()]||name;
 }
-if(!rows.length)box.append(el('p',key?'未找到匹配的文件':'没有已跟踪文件的改动','empty'))
+
+const search=$('input'),box=$('.list'),filters=$('#filters');
+let active,mode;
+const numbers=(rows,kind)=>rows.filter(f=>f.kind===kind).length;
+const views={all:()=>true,changed:f=>!f.onlyRename,renamed:f=>f.onlyRename};
+const ids={A:['新增','add'],D:['删除','del'],M:['修改',''],R:['重命名并修改','mixed']};
+function trail(f){
+ // 共用的上级目录和末尾文件名只写一次。展开后能看到两条完整路径。
+ const a=f.oldPath.split('/'),b=f.path.split('/'),head=[],tail=[];
+ while(a.length>1&&b.length>1&&a[0]===b[0]){head.push(a.shift());b.shift()}
+ while(a.length>1&&b.length>1&&a[a.length-1]===b[b.length-1]){tail.unshift(a.pop());b.pop()}
+ const t=el('div','','trail');
+ if(head.length)t.append(el('span',head.join('/')+'/'));
+ t.append(el('span',a.join('/'),'from'),el('b','→'),el('span',b.join('/'),'to'));
+ if(tail.length)t.append(el('span','/'+tail.join('/')));
+ t.title=f.oldPath+' → '+f.path;
+ return t;
+}
+function expand(det,f){
+ if(!det.open||det.childElementCount>1)return;
+ if(f.oldPath){
+   const paths=el('div','','paths');
+   for(const [name,p] of [['旧路径',f.oldPath],['新路径',f.path]]){
+     const row=el('div','');
+     row.append(el('span',name),el('code',p));
+     paths.append(row);
+   }
+   if(f.onlyRename)paths.append(el('p','文件内容未变。'));
+   det.append(paths);
+ }
+ if(!f.lines)return;
+ const pre=el('pre','');
+ for(const line of f.lines.split('\n')){
+   pre.append(el('span',line||' ',line.startsWith('@@')?'hunk':line.startsWith('+')?'add':line.startsWith('-')?'del':''));
+ }
+ det.append(pre);
+}
+function fileRow(f){
+ const det=el('details',''),s=el('summary',''),file=el('div','','file'),num=el('div','','stat');
+ const [badge,style]=f.onlyRename?['仅重命名','ren']:ids[f.kind];
+ const title=label(f.path),name=f.path.split('/').pop(),strong=el('strong',title);
+ if(name!==title)strong.append(el('code',name));
+ file.append(strong,f.oldPath?trail(f):el('small',f.path));
+ if(f.onlyRename){num.className='pathOnly';num.textContent='内容未变'}
+ else if(f.add==='-')num.textContent='二进制';
+ else num.append(el('span','+'+f.add,'add'),document.createTextNode('  '),el('span','−'+f.sub,'del'));
+ s.append(el('span',badge,'flag '+style),file,num);
+ det.append(s);
+ det.addEventListener('toggle',()=>expand(det,f));
+ return det;
+}
+function render(){
+ const key=search.value.trim().toLowerCase();
+ const found=active.files.filter(f=>[f.path,f.oldPath||'',label(f.path)].some(s=>s.toLowerCase().includes(key)));
+ const rows=found.filter(views[mode]);
+ // 先列出有实质改动的文件，再列出只更换了路径的文件。
+ const order=f=>f.onlyRename?3:f.kind==='R'?0:f.path.endsWith('/read-policy.js')?1:2;
+ rows.sort((a,b)=>order(a)-order(b));
+ for(const button of filters.children){
+    button.setAttribute('aria-pressed',button.dataset.view===mode);
+    button.querySelector('b').textContent=found.filter(views[button.dataset.view]).length;
+ }
+ box.replaceChildren(...rows.map(fileRow));
+ if(!rows.length)box.append(el('p',!active.files.length?'没有已跟踪文件的改动':found.length?'此筛选下没有匹配的文件，选择「全部」查看其他结果。':'未找到匹配的文件','empty'));
+}
+for(const [value,title] of [['all','全部'],['changed','有改动'],['renamed','仅重命名']]){
+ const button=el('button',title);
+ button.dataset.view=value;
+ button.append(el('b',''));
+ button.onclick=()=>{mode=value;render()};
+ filters.append(button);
 }
 function select(i){
- active=items[i];search.value='';const v=active;
+ active=items[i];search.value='';mode='all';
+ const {files,ids,title,summary,label}=active;
+ const renamed=numbers(files,'R'),only=files.filter(f=>f.onlyRename).length;
  document.querySelectorAll('nav button').forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
- $('#pair').textContent=v.ids.join('  →  ')+'   /   '+v.label;
- $('h1').textContent=v.title;$('#desc').textContent=v.summary;const n=$('#nums');n.replaceChildren();
- for(const [value,unit,c] of [[v.files.length,'个文件',''],[v.files.filter(f=>f.kind==='M').length,'修改',''],[v.files.filter(f=>f.kind==='A').length,'新增','add'],[v.files.filter(f=>f.kind==='D').length,'删除','del']]){
- const s=el('span','',c);s.append(el('b',value),document.createTextNode(unit));n.append(s)}
+ $('#pair').textContent=ids.join('  →  ')+'   /   '+label;
+ $('h1').textContent=title;
+ const note=$('#notes');
+ note.open=false;
+ note.hidden=!renamed||!summary;
+ note.querySelector('p').textContent=summary;
+ $('#desc').textContent=renamed
+    ? renamed+' 个文件更换了名称或路径，其中 '+only+' 个内容未变，'+(renamed-only)+' 个同时有改动。'
+    : summary;
+ const n=$('#nums');
+ n.replaceChildren();
+ function count(value,unit,c=''){
+    const s=el('span','',c);
+    s.append(el('b',value),document.createTextNode(unit));
+    n.append(s);
+ }
+ count(files.length,'个文件');
+ if(renamed)count(renamed,'重命名','ren');
+ if(!renamed||numbers(files,'M'))count(numbers(files,'M'),renamed?'仅修改':'修改');
+ count(numbers(files,'A'),'新增','add');
+ count(numbers(files,'D'),'删除','del');
+ filters.hidden=only===0;
+ const hint=$('#hint');
+ hint.hidden=!files.length;
+ hint.replaceChildren(document.createTextNode(renamed?'展开可看新旧路径和逐行差异。':'点击文件展开逐行差异。'),
+    el('span','＋ 新增行','add'),document.createTextNode('　'),el('span','− 删除行','del'));
  render();
 }
-items.forEach((i,num)=>{const b=el('button','');b.append(el('i',String(num+1).padStart(2,'0')),document.createTextNode(i.label));b.onclick=()=>select(num);$('nav').append(b)});
-search.oninput=render;select(3);
+items.forEach((item,num)=>{
+ const r=numbers(item.files,'R');
+ const title=item.tag&&r?item.tag+' · 文件重命名':item.label;
+ const b=el('button','');
+ b.append(el('i',String(num+1).padStart(2,'0')),document.createTextNode(title));
+ b.onclick=()=>select(num);
+ $('nav').append(b);
+});
+search.oninput=render;
+const tagged=items.findIndex(item=>item.tag);
+select(tagged>=0?tagged:3);
 </script></body></html>
