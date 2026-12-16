@@ -48,23 +48,21 @@ window.__ModuleLoader__.load({
 
     // ============ 首页场景入口 ============
     const CHIPS = [
-      ["查制度", "book", "一线城市住宿标准是多少？"],
-      ["差旅报销", "receipt", "帮我把上周上海出差报了。"],
-      ["出差申请", "plane", "下周二到周四去深圳见客户谈续约，出差的事帮我都搞定。"],
-      ["请假调休", "cal", "我想下周五请一天年假，帮我看看够不够、怎么提。"],
-      ["费用分析", "doc", "三季度哪些部门差旅超支了？各超了多少？"],
-      ["汇报 PPT", "spark", "把三季度差旅费用统计做成给财务总监的一页 PPT，标出超支最多的 3 个部门。"],
-      ["合同用印", "seal", "我要给一份 120 万的合同盖章，需要准备什么、走什么流程？"],
+      ["查制度","book","住宿标准是多少？","我去上海出差，住宿还是每晚 550 元吗？"],
+      ["出差申请","plane","申请去深圳见客户","下周二到周四从北京飞深圳，拜访华南电子谈续约。按经济舱往返准备申请，给我 Excel 预算、Word 行程和给主管的说明。"],
+      ["差旅报销","receipt","报销上海出差费用","帮我报上海那趟出差，酒店住了两晚，一共 1,180 元。"],
+      ["查进度","clock","我的单子谁在批？","请查一下我正在审批的差旅单据，现在到谁了？"],
+      ["费用分析","doc","哪些部门超预算？","请分析 2026 年第三季度各部门差旅实际支出、预算和差额。"],
+      ["做汇报","spark","生成一页费用简报","把 2026 年第三季度差旅费做成给财务总监的一页 PPT，突出超支前三。"]
     ];
-
     // 只替换“整段就是这些字”的界面文字，不碰对话内容
     const TEXT = {
       "新会话": "新建任务",
       "自动化任务": "定时任务",
       "默认工作区": "我的工作区",
       "工作区": "最近任务",
-      "描述你想要构建的内容, / 调用指令, @ 文件或对话": "描述你的任务，输入 / 调用技能，@ 引用文件",
-      "发消息或创建任务, / 调用指令, @ 文件或对话": "接着说，或交代一件新的事",
+      "描述你想要构建的内容, / 调用指令, @ 文件或对话": "试试说“帮我报销上周去上海的差旅费”",
+      "发消息或创建任务, / 调用指令, @ 文件或对话": "试试说“帮我报销上周去上海的差旅费”",
     };
     const TEXT_RE = [[/^展开其余 (\d+) 个会话$/, "查看更多（$1）"]];
 
@@ -150,7 +148,7 @@ body:has([data-conversation-content]) .yf-rail .yf-chat:not(:hover){color:var(--
 .yf-idt b{font-size:14px;color:var(--yf-ink);font-weight:550}
 [data-slot="sidebar"]:has([data-sidebar-scrollport]) [class*="_triggerRow"]{
   /* 旧版热更新后宿主可能保留上一版写入的内联坐标。 */
-  position:absolute!important;inset:auto auto 17px 9px!important;width:42px!important;height:38px!important;z-index:2;padding:0;margin:0
+  position:absolute!important;inset:auto 12px 17px auto!important;width:42px!important;height:38px!important;z-index:2;padding:0;margin:0
 }
 [data-slot="sidebar"]:has([data-sidebar-scrollport]) [data-slot="settings.launcher"] button[aria-label="账号菜单"]{
   width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:50%;color:var(--yf-sub)
@@ -193,399 +191,259 @@ body:has([data-conversation-content]) .yf-rail .yf-chat:not(:hover){color:var(--
 .yf-welcome{display:flex;flex-direction:column;align-items:center;margin-bottom:clamp(35px,7vh,78px);text-align:center}
 .yf-welcome strong{margin:18px 0 7px;font-size:clamp(25px,2.3vw,31px);line-height:1.35;letter-spacing:-.5px;font-weight:600}
 .yf-welcome>span{color:var(--yf-sub);font-size:15px}
-.yf-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
-.yf-cards>span,.yf-cards>.yf-progress{
-  min-height:163px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;position:relative;overflow:hidden;
-  padding:17px 17px 13px;background:var(--yf-paper);border:1px solid var(--yf-line);border-radius:17px;box-shadow:0 2px 4px #1e284404;text-align:left
-}
-.yf-cards>.yf-progress{background:radial-gradient(ellipse at 95% 110%,#3e63b2,transparent 68%),linear-gradient(130deg,#252e4a,#11172c 70%);color:white;border-color:transparent}
-.yf-waves{position:absolute;bottom:-2px;left:0;width:100%;height:57px;pointer-events:none}
-.yf-cap{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:550;height:21px}
-.yf-progress .yf-cap svg:last-child,.yf-cap button{margin-left:auto}
-.yf-number{display:flex;align-items:baseline;gap:7px;margin-top:9px;font-size:13px}
-.yf-number b{font-size:32px;font-weight:540;line-height:1.35}
-.yf-detail{font-size:12px;color:#d0dcf7;z-index:1}
-.yf-forms .yf-cap{margin-bottom:7px}
-.yf-forms button{display:flex;flex:1;align-items:center;gap:9px;font-size:13px;padding:3px 6px;margin:0 -6px;border-radius:8px}
-.yf-forms button>svg{margin-left:auto;color:var(--yf-faint)}
-.yf-forms .yf-symbol{background:none;color:var(--yf-sub);width:16px;height:18px}
-.yf-cap button{display:grid;place-items:center;border-radius:50%;width:27px;height:27px;margin-right:-5px;color:var(--yf-sub)}
-.yf-cap button:hover,.yf-forms button:hover{background:var(--yf-hover)}
-.yf-ask .yf-cap>svg{color:var(--yf-blue)}
-.yf-ask .yf-suggestion{display:flex;flex-direction:column;flex:1;gap:10px;align-items:flex-start;text-align:left;font-size:14px;line-height:1.65;margin-top:13px}
-.yf-suggestion span:last-child{display:flex;align-items:center;gap:4px;margin-top:auto;color:var(--yf-sub);font-size:12px}
-.yf-suggestion:hover,.yf-suggestion:hover span:last-child{color:var(--yf-blue)}
-.yf-shortcuts{display:flex;justify-content:space-between;gap:12px;margin-top:20px}
-.yf-shortcuts button{height:46px;flex:1;gap:9px;color:var(--yf-sub);font-size:14px;padding:0 9px}
-.yf-shortcuts button:hover{color:var(--yf-ink)}
-.yf-shortcuts .yf-symbol{width:26px;height:26px;border-radius:50%}
-[class*="_composerHero"]:has(.yf-home) [class*="_heroWorkspaceRow"]{margin:0 0 8px;color:var(--yf-sub)}
-[class*="_composerHero"]:has(.yf-home)::after{content:"AI 生成的内容请仔细核对，提交或撤回申请前需要你确认。";color:var(--yf-faint);font-size:12px;text-align:center;margin:17px 15px 0}
-[data-composer-seat] [class*="_card"]:has([class*="_grow"]){
-  border-radius:23px;background:var(--yf-paper);padding:13px 6px 4px;box-shadow:0 0 0 1px var(--yf-line),0 5px 24px #14234308,0 1px 4px #14234305
-}
-[data-composer-seat] [class*="_card"]:has([class*="_grow"]):focus-within{box-shadow:0 0 0 1px color-mix(in srgb,var(--yf-line) 72%,#80a6ed),0 6px 25px #356cf00d}
-[data-composer-seat] button[aria-label="发送消息"]{
-  background:var(--yf-solid)!important;color:var(--yf-inverse)!important;border-radius:30px;width:78px;gap:5px;opacity:1;display:inline-flex;align-items:center;justify-content:center
-}
-[data-composer-seat] button[aria-label="发送消息"]::after{content:"发送";font-size:13px}
-[data-composer-seat] button[aria-label="发送消息"]:disabled{opacity:.75}
-[data-composer-seat] [data-composer-placeholder]{color:var(--yf-faint)}
-@container yf-main (max-width:760px){
-  .yf-cards{gap:10px}
-  .yf-cards>span,.yf-cards>.yf-progress{padding:14px}
-  .yf-shortcuts{gap:8px}
-  .yf-shortcuts button{font-size:13px;gap:6px}
-  [class*="_composerHero"]>[class*="_root"]:has(.yf-home){padding:24px 17px}
-  [data-content-phase="hero"]:has(.yf-home){margin:0 6px 6px}
-}
-@container yf-main (max-width:600px){
-  .yf-welcome{margin-bottom:24px}
-  .yf-welcome strong{font-size:22px;margin-top:12px}
-  .yf-welcome>span{font-size:13px}
-  .yf-cards{grid-template-columns:1fr 1fr}
-  .yf-cards>.yf-ask{grid-column:1/-1;min-height:0}
-  .yf-ask .yf-suggestion{font-size:13px;margin-top:6px}
-  .yf-suggestion span:last-child,.yf-actions button:first-child,.yf-bar>span{display:none}
-  .yf-shortcuts{display:grid;grid-template-columns:1fr 1fr;margin-top:12px}
-  .yf-shortcuts button{height:38px}
-  [data-composer-seat] button[aria-label="发送消息"]{width:32px}
-  [data-composer-seat] button[aria-label="发送消息"]::after{display:none}
-  [data-phase="hero"] header:has(.yf-bar){padding:0 10px;gap:5px}
-  .yf-actions button{height:30px;font-size:12px;padding:0 9px}
-}
-@container yf-main (max-width:390px){
-  .yf-actions{display:none}
-  .yf-cards>span,.yf-cards>.yf-progress{padding:11px}
-  .yf-number{font-size:12px;gap:4px}
-}
-@media(max-height:750px) and (min-width:768px){
-  .yf-welcome{margin-bottom:26px}
-  .yf-welcome strong{margin:10px 0 4px;font-size:26px}
-  .yf-welcome svg{width:44px;height:44px}
-  .yf-shortcuts{margin-top:14px}
-  [class*="_composerHero"]>[class*="_root"]:has(.yf-home){padding-block:18px}
-}
-@media(prefers-reduced-motion:reduce){.yf-home button,.yf-actions button{transition:none!important;transform:none!important}}
 
-[data-phase="hero"] header:has(.yf-bar) [class*="_titleRow"]{padding-inline-start:0}
-[data-phase="hero"] [data-conversation-header-corner]{margin:0}
-[data-slot="sidebar"] [class*="_panelEntry"]:has(button[aria-label="插件"]){display:none}
-@media(max-height:675px){
-  [data-phase="hero"] header:has(.yf-bar){min-height:52px}
-  .yf-welcome{margin-bottom:16px}
-  .yf-welcome svg{width:34px;height:34px}
-  .yf-welcome strong{margin:7px 0 2px;font-size:22px}
-  .yf-welcome>span{display:none}
-  [class*="_composerHero"]>[class*="_root"]:has(.yf-home){padding-block:14px}
-  .yf-shortcuts{margin-top:10px}
-  .yf-shortcuts button{height:37px}
-}
-@container yf-main (max-width:440px){
-  .yf-cards>.yf-progress,.yf-cards>.yf-forms{padding:12px}
-  .yf-shortcuts button{font-size:12px}
-}
+[data-slot="sidebar"]>[class*="_root"]{--rail:0px;background:var(--yf-bg)!important}
+[data-slot="sidebar"] [class*="_brandMark"]{display:flex!important;height:34px;overflow:visible}
+[data-slot="sidebar"] [class*="_panelList"]{display:none}
+[data-slot="sidebar"] button[class*="_newSession"]:has([class*="_wide"]){background:#2058d3!important;border-radius:11px;height:44px}
+[data-slot="sidebar"] .yf-brand{font-size:19px;font-weight:680}
+[data-slot="sidebar"] .yf-id{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 0 10px 9px;width:100%}
+[data-slot="sidebar"] [class*="_triggerRow"]:has(.yf-id){position:static!important;width:100%!important;height:auto!important}
+[data-content-phase="hero"]:has(.yf-home){background:var(--yf-paper);margin:0 auto;width:100%;--dsh-composer-card-max-width:784px}
+[data-phase="hero"] header:has(.yf-bar){border-bottom:1px solid var(--yf-line);min-height:68px}
+[data-content-phase="hero"]:has(.yf-home) [data-conversation-scroll]{justify-content:center}
+[class*="_composerHero"] > [class*="_root"]:has(.yf-home){padding:24px 16px;flex:0 1 auto}
+[class*="_composerHero"] [class*="_stack"]:has(.yf-home){max-width:780px;width:100%}
+.yf-welcome{flex-direction:row;justify-content:flex-start;gap:14px;text-align:left;margin:0 0 28px}
+.yf-welcome strong{font-size:clamp(21px,3vw,33px);margin:0;color:var(--yf-ink)}
+.yf-welcome svg{width:49px;height:49px}
+.yf-home>strong{display:block;font-size:15px;margin:15px 0 11px}
+.yf-home .tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:8px}
+.yf-home .tasks button{background:var(--yf-paper);border:1px solid var(--yf-line);border-radius:14px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:7px 10px;text-align:left;padding:15px;min-width:0;font-size:16px}
+.yf-home .tasks button:hover{box-shadow:0 4px 15px #1957bb0c;border-color:#91b3f3;transform:translateY(-1px)}
+.yf-home .tasks small{grid-column:1/-1;color:var(--yf-sub);font-size:13px}
+.yf-home .tasks .yf-symbol{width:32px;height:32px;border-radius:10px}
+.yf-home .tasks button:nth-child(2) .yf-symbol{--tint:#148370}
+.yf-home .tasks button:nth-child(3) .yf-symbol{--tint:#8061ce}
+.yf-home .tasks button:nth-child(4) .yf-symbol{--tint:#1486b5}
+.yf-home .tasks button:nth-child(5) .yf-symbol{--tint:#c16d17}
+.yf-home .tasks button:nth-child(6) .yf-symbol{--tint:#c04a69}
+.yf-home .yf-reload{font-size:14px;color:var(--yf-blue)}
+.yf-bar strong{font-size:18px}
+@container yf-main (max-width:620px){.yf-home .tasks{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.yf-home .tasks button{padding:10px;font-size:14px}.yf-welcome{margin-bottom:16px}.yf-welcome svg{width:30px;height:30px}.yf-home .tasks small{font-size:12px}}
+@container yf-main (max-width:400px){.yf-home .tasks small{display:none}.yf-home .tasks button{padding:9px 5px;gap:5px}.yf-home .tasks .yf-symbol{width:24px;height:24px}}
+@media(max-height:660px){.yf-welcome{margin-bottom:10px}.yf-home .tasks button{padding:9px}.yf-home .tasks{gap:7px}}
 
-.yf-cards>*,.yf-rail button,.yf-actions button,.yf-shortcuts button,.yf-symbol,.yf-av,.yf-av i,.yf-btn,.yf-st,.yf-pill,[data-slot="sidebar"] button[class*="_newSession"],[data-composer-seat] [class*="_card"]{corner-shape:round}
-[data-sidebar-workspace-header]{border-radius:0!important}
-[data-slot="sidebar"] [class*="_scrollFade"]{display:none}
-.yf-rail .yf-tool:hover{background:var(--yf-line);color:var(--yf-ink)}
-[data-slot="sidebar"] [class*="_triggerRow"] [aria-haspopup]:hover{background:var(--yf-hover)}
-[data-slot="sidebar"] [class*="_triggerRow"] [aria-haspopup]{corner-shape:round}
-/* ---------- 页面 ---------- */
-.yf-page{height:100%;overflow:auto;padding:max(26px,var(--dsh-frame-top-clearance,0px)) clamp(16px,3vw,44px) 40px;container:yf-page / inline-size;box-sizing:border-box;background:var(--yf-paper);color:var(--yf-ink)}
-.yf-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
-.yf-head h1{font-size:21px;font-weight:700;margin:0;display:flex;align-items:baseline;gap:22px}
-.yf-head h1 span{font-size:21px;font-weight:600;color:var(--yf-faint)}
-.yf-head p{margin:6px 0 0;color:var(--yf-sub);font-size:13px}
-.yf-acts{display:flex;gap:10px;flex:none;align-items:center}
-.yf-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border-radius:24px;border:1px solid var(--yf-line);background:var(--yf-paper);color:var(--yf-ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.yf-btn:hover{background:var(--yf-hover)}
-.yf-btn.pri{background:var(--yf-ink);border-color:var(--yf-ink);color:var(--yf-paper)}
-.yf-btn.pri:hover{filter:brightness(1.3)}
-.yf-tabs{display:flex;gap:8px;margin-bottom:18px}
-.yf-tab{height:34px;padding:0 14px;font-size:15px;color:var(--yf-sub);cursor:pointer;border-radius:9px;border:0;background:none;font-family:inherit}
-.yf-tab:hover{background:var(--yf-hover)}
-.yf-tab.on{color:var(--yf-ink);font-weight:600;background:var(--yf-active)}
-.yf-tab i{font-style:normal;margin-left:2px}
-.yf-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,390px),1fr));gap:14px}
-.yf-row{border:1px solid var(--yf-line);border-radius:16px;padding:18px 20px 14px;cursor:pointer;background:var(--yf-paper);transition:box-shadow .15s}
-.yf-row:hover{box-shadow:0 6px 20px rgba(0,0,0,.06)}
-.yf-r1{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.yf-rt{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.yf-rd{font-size:14px;color:var(--yf-sub);margin:8px 0 12px;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.yf-r3{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--yf-line);padding-top:10px;font-size:13.5px;color:var(--yf-faint)}
-.yf-r3 b{color:var(--yf-ink);font-weight:600;font-variant-numeric:tabular-nums}
-.yf-st{flex:none;display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:500}
-.yf-st.s1{background:#FFF4E5;color:#B45309}.yf-st.s2{background:#E7F8F0;color:#047857}.yf-st.s3{background:#FDECEC;color:#B91C1C}.yf-st.s4{background:#F1F1F3;color:#6E6E73}
-.yf-empty{padding:70px 0;text-align:center;color:var(--yf-faint);font-size:14px}
-.yf-kb{display:grid;grid-template-columns:minmax(145px,21%) minmax(180px,30%) 1fr;border:1px solid var(--yf-line);border-radius:16px;overflow:hidden;height:calc(100% - 70px);min-height:420px}
-.yf-col{overflow:auto;background:var(--yf-paper);border-right:1px solid var(--yf-line)}
-.yf-col:last-child{border-right:0;background:var(--yf-bg)}
-.yf-ch{padding:12px 16px;font-size:12.5px;color:var(--yf-faint);border-bottom:1px solid var(--yf-line);position:sticky;top:0;background:inherit;z-index:1}
-.yf-li{margin:4px 8px;padding:9px 10px;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center;border-radius:9px}
-.yf-li:hover{background:var(--yf-hover)}
-.yf-li.on{background:var(--yf-active);font-weight:600}
-.yf-li em{font-style:normal;font-size:12.5px;color:var(--yf-faint);font-weight:400}
-.yf-li.arch{color:var(--yf-faint)}
-.yf-chunk{margin:12px 14px;padding:14px 16px;background:var(--yf-paper);border:1px solid var(--yf-line);border-radius:12px}
-.yf-chunk h4{margin:0 0 8px;font-size:12.5px;color:var(--yf-sub);font-weight:600}
-.yf-chunk pre{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.75 -apple-system,"PingFang SC",sans-serif;color:var(--yf-ink)}
-.yf-sec{font-size:13px;color:var(--yf-faint);margin:22px 0 12px}
-.yf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
-.yf-card{border:1px solid var(--yf-line);border-radius:16px;padding:18px 20px;background:var(--yf-paper)}
-.yf-ct{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;margin-bottom:8px}
-.yf-ct code{margin-top:2px;font-size:12px;color:var(--yf-faint);font-weight:400;font-family:ui-monospace,Menlo,monospace}
-.yf-cd{font-size:14px;line-height:1.7;color:var(--yf-sub)}
-.yf-ric{width:32px;height:32px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--yf-active);color:var(--yf-ink)}
-.yf-pill{display:inline-block;white-space:nowrap;flex:none;font-size:12px;padding:2px 9px;border-radius:999px;background:#E7F8F0;color:#047857;margin-left:auto;font-weight:500}
-.yf-pill.w{background:#FFF4E5;color:#B45309}
-.yf-li{width:calc(100% - 16px);text-align:left;border:none;font-family:inherit;background:none;color:inherit}
-.yf-row{display:block;text-decoration:none;color:inherit;min-width:0}
-.yf-row:focus-visible{outline:2px solid var(--yf-blue)}
-.yf-row:hover .yf-rt{color:var(--yf-blue)}
-.yf-ct code{overflow-wrap:anywhere}
-.yf-grid:has(>:nth-child(3)){grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr))}
-.yf-grid .yf-card:nth-child(2) .yf-ric{color:#9060d6;background:#f2ebff}
-.yf-grid .yf-card:nth-child(3) .yf-ric{color:#158067;background:#e2f7f1}
-.yf-head,.yf-tabs,.yf-acts,.yf-r3{flex-wrap:wrap}
-.yf-head h1{gap:12px}.yf-head h1 span{font-size:13px;font-weight:450}
-.yf-head p{line-height:1.6}
-.yf-ric{color:var(--yf-blue)}
-.yf-card,.yf-row{box-shadow:var(--yf-shadow)}
-.yf-tab{font-size:14px}.yf-tab.on,.yf-li.on{color:var(--yf-blue)}
-.yf-li{overflow-wrap:anywhere}
-@container yf-page (max-width:720px){
- .yf-kb{height:auto;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
- .yf-col{max-height:260px}
- .yf-col:last-child{grid-column:1/-1;max-height:none;min-height:200px}
- .yf-li,.yf-ch{font-size:13px;padding:9px;margin:0;width:100%;box-sizing:border-box}
- .yf-tab{padding:0 8px}
-}
+.yf-check{color:var(--yf-ink);background:var(--yf-paper);border:1px solid var(--yf-line);border-radius:16px;padding:12px 16px;line-height:1.6;font-size:13px;min-width:0;box-shadow:var(--yf-shadow);width:100%;box-sizing:border-box;max-height:39vh;overflow:auto;font-variant-numeric:tabular-nums}
+.yf-check-head{display:flex;align-items:center;flex-wrap:wrap;gap:5px 14px;font-size:15px}
+.yf-check-head span{font-size:12px;color:var(--yf-sub);margin-left:auto}
+.yf-check-head strong{color:var(--yf-blue);font-size:18px}
+.yf-check summary{cursor:pointer;color:var(--yf-blue);font-weight:550;margin-top:5px}
+.yf-check p{margin:4px 0}
+.yf-alert{border-left:3px solid #e39936;padding:3px 9px;margin:5px 0;background:color-mix(in srgb,#efa52b 10%,var(--yf-paper))}
+.yf-check .yf-retry{border:1px solid #2452be;background:#2452be;color:white;font:inherit;font-weight:600;border-radius:9px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.yf-check .yf-retry:hover{background:#184299}
+.yf-check .yf-retry:disabled{opacity:.55;cursor:wait}
+.yf-check .yf-retry:focus-visible{outline:3px solid #81abff;outline-offset:3px}
+.yf-retry-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.yf-approved-note{border-left:3px solid #189369;background:color-mix(in srgb,#189369 9%,var(--yf-paper));padding:6px 9px;margin:6px 0}
+.yf-check table{width:100%;text-align:left;margin:7px 0;border-collapse:collapse}
+.yf-check td,.yf-check th{padding:4px 7px;border-bottom:1px solid var(--yf-line);white-space:nowrap}
+.yf-check tr>:last-child{text-align:right}
+.yf-check-scroll{overflow:auto}
+.yf-files{display:flex;flex-wrap:wrap;gap:8px;margin:7px 0}
+.yf-files a{color:var(--yf-blue);background:var(--yf-soft,#f2f6ff);padding:4px 9px;border-radius:6px;font-weight:550}
+.yf-trip-bill{display:flex;flex-wrap:wrap;gap:4px 20px;margin:5px 0;font-variant-numeric:tabular-nums}
+.yf-check pre{font:12px/1.5 monospace;white-space:pre-wrap}
+@media(prefers-reduced-motion:reduce){.yf-home .tasks button:hover{transform:none}}
 `;
     function ensureStyles() {
       if (document.getElementById("yunfan-brand-style")) return;
       const s = document.createElement("style"); s.id = "yunfan-brand-style"; s.textContent = CSS; document.head.appendChild(s);
     }
     const api = (p) => fetch("/api/yunfan" + p, { credentials: "same-origin" }).then((r) => r.json()).catch(() => ({ ok: false }));
-    const open = (url) => { try { window.open(url, "_blank", "noopener"); } catch {} };
-    let CFG = { oaWeb: "http://118.24.193.151:8001", kbWeb: "http://118.24.193.151:8002" };
-    api("/config").then((c) => { if (c && c.ok) CFG = c; });
-
-    function SidebarMark() { return Logo(31); }
-    function SidebarName() { return el("span", { className: "yf-brand" }, "工作台"); }
-    function HeroMark() { return el(Home); }
-    function goNav(label) {
-      const button = [...document.querySelectorAll('[data-slot="sidebar"] button[class*="_panelRow"]')]
-        .find(b => b.getAttribute("aria-label") === label);
-      button?.click();
-    }
-    const newTask = () => document.querySelector('[data-slot="sidebar.session.action"] button[class*="_newSession"]')?.click();
-    function Header() {
-      return el("div", { className: "yf-bar" },
-        el("strong", null, "云帆 Work"), el("span", null, "企业版"),
-        el("div", { className: "yf-actions" },
-          el("button", { type: "button", onClick: () => goNav("我的单据") }, icon(I.doc, 15), "我的单据"),
-          el("button", { type: "button", onClick: newTask }, icon(I.plus, 16), "新建任务")));
-    }
-
+    function SidebarMark(){return Logo(26)}
+    function SidebarName(){return el("span",{className:"yf-brand"},"云帆 Work")}
+    function HeroMark(){return el(Home)}
+    function Header(){return el("div",{className:"yf-bar"},el("strong",null,"工作首页"),el("span",null,"课堂模拟 · 提交需本人授权"))}
     // 快捷入口仅填入草稿，发送和后续确认都交给宿主处理。
-    function fillComposer(text) {
-      const ed = document.querySelector('[data-content-phase="hero"] [data-composer-seat] [contenteditable="true"], [data-content-phase="hero"] [data-composer-seat] textarea');
-      if (!ed || ed.disabled) return;
+    const inputs=new WeakMap();
+    const yuan=n=>n.toLocaleString("zh-CN",{maximumFractionDigits:2});
+    class ExpenseReview extends React.Component{
+      state={card:null,locked:false,tip:""};
+      rehearse=(event)=>{
+        if(!event.isTrusted||this.state.locked||!this.state.card?.retryText)return;
+        const actions=this.props.actions;
+        const ed=event.currentTarget.closest('[data-content-phase]')?.querySelector('[data-composer-seat] [contenteditable="true"], [contenteditable="true"][role="textbox"], textarea');
+        if(!actions||!ed||ed.disabled||(ed.value??ed.innerText??"").trim()){
+          this.setState({tip:"请先保留或清空输入框中的草稿，再试一次。"});return;
+        }
+        const text=this.state.card.retryText;
+        this.setState({locked:true,tip:"正在核对原单。弹窗出现后请点「拒绝」。"});
+        actions.setDraft(text);
+        requestAnimationFrame(()=>{
+          if(!this.alive)return;
+          if((ed.value??ed.innerText??"").trim()!==text||this.state.card?.retryText!==text){
+            this.setState({locked:false,tip:"请核实输入框中的演练信息，未自动发送。"});return;
+          }
+          actions.submit();
+          this.unlock=setTimeout(()=>{if(this.alive){this.setState({locked:false,tip:""});this.load()}},4800);
+        });
+      };
+      componentDidMount(){
+        this.alive=true;this.load();
+        this.timer=setInterval(()=>{if(!document.hidden)this.load()},5000);
+        window.addEventListener('focus',this.load);
+      }
+      componentWillUnmount(){
+        this.alive=false;
+        clearInterval(this.timer);clearTimeout(this.unlock);
+        window.removeEventListener('focus',this.load);
+      }
+      load=async()=>{
+        if(this.busy||!this.props.id)return;
+        this.busy=true;
+        try{
+          const result=await api('/review?ui=travel-v4&session='+encodeURIComponent(this.props.id));
+          if(this.alive)this.setState({card:result});
+        }finally{this.busy=false}
+      }
+      files(f){
+        if(!f)return null;
+        return el("div",{className:"yf-files"},...Object.entries(f).map(([kind,name])=>el("a",{key:kind,
+          href:"/api/yunfan/trip-file?"+new URLSearchParams({session:this.props.id,kind,file:name}),
+          download:name,title:name},kind==="xlsx"?"下载 Excel 预算":"下载 Word 行程")),
+          !f.xlsx||!f.docx?el("span",null,"文件不全时请发送「重新生成文件」，不会重新申请。"):null);
+      }
+      trip(c){
+        const t=c.body.data;
+        const status=({rejected:"已拒绝 · 未提交",cancelled:"已取消 · 未提交","allowed-once":"需核对结果"})[c.outcome]||(c.active?"待本人核对 · 未提交":"未提交");
+        return el("section",{className:"yf-check","aria-label":"出差申请核对",key:c.version},
+          el("div",{className:"yf-check-head"},el("b",null,c.origin+" ⇄ "+c.city+" · 出差申请"),el("strong",null,"预算 "+yuan(c.total)+" 元"),el("span",null,status)),
+          c.dateWarning?el("div",{className:"yf-alert",role:"status"},"首批草稿把行程提前了一周。已更正，请使用下方新版文件。"):null,
+          el("p",null,el("b",null,c.from+" 至 "+c.to+" · "+(t.nights+1)+" 天 "+t.nights+" 晚"),"　"+c.who+"　"+t.purpose),
+          el("div",{className:"yf-trip-bill"},el("span",null,(t.transport_mode==="飞机"?"经济舱":"高铁")+"往返 "+yuan(c.fare)+" × 2"),
+            el("span",null,"住宿 "+yuan(t.lodging_per_night)+" × "+t.nights+" 晚"),el("span",null,"市内交通 "+yuan(c.local)+" × "+(t.nights+1)+" 天")),
+          el("p",null,"预计审批　"+c.approvers),
+          this.files(c.files),
+          el("p",null,c.notice||(c.active&&!c.outcome?"以上为预算，尚未订票。核对无误且愿意试交时发送「确认提交出差申请」，再由本人授权。":"请先核实当前状态。如需重新核对，发送「重新列出出差预算」。")),
+          el("details",null,el("summary",null,"查看预算依据、主管说明和完整参数"),
+            el("p",null,c.basis),c.brief?el("p",null,c.brief):null,el("pre",null,JSON.stringify(c.body,null,2))));
+      }
+      render(){
+        const c=this.state.card;
+        if(c?.withdrawalMessage)return el("div",{className:"yf-check",role:"status"},c.withdrawalMessage);
+        if(c?.withdrawn)return el("section",{className:"yf-check",role:"status"},
+          el("div",{className:"yf-check-head"},el("b",null,c.no),el("strong",null,"已撤回")),
+          el("p",null,"课堂 OA 本人列表与详情均已核实。原审批流程已终止。"));
+        if(c?.ok&&c.kind==="withdrawal")return el("section",{className:"yf-check","aria-label":"撤回核对"},
+          el("div",{className:"yf-check-head"},el("b",null,"撤回"+c.label+" · "+c.no),el("strong",null,yuan(c.total)+" 元"),el("span",null,"审批中 · 尚未撤回")),
+          el("p",null,[c.who,c.city,c.dates,c.current?"当前审批人 "+c.current:""].filter(Boolean).join("　")),
+          el("p",null,"撤回原因　"+c.body.reason),
+          el("div",{className:"yf-alert",role:"status"},c.notice||(c.active&&!c.outcome?"撤回会终止这张单的审批。核对无误后发送「确认撤回」，再由本人授权。":
+            (c.outcome==="rejected"?"本人已拒绝，未发出撤回请求。":"本次未撤回。")+"如需再次核对，请发送「重新核对撤回」。")),
+          el("details",null,el("summary",null,"查看完整参数"),el("pre",null,JSON.stringify(c.body,null,2))));
+        if(c?.ok&&c.kind==="trip")return this.trip(c);
+        if(!c?.ok){
+          if(c?.existing)return el('section',{className:'yf-check'},el('b',null,c.city+'已存在重叠行程，本轮未提交新申请。'),
+            ...c.existing.map(x=>el('p',{key:x.no},[x.no,x.dates,x.status,yuan(x.total)+' 元'].join('　'))));
+          if(c?.pending)return el('div',{className:'yf-check'},'正在等待本人授权或核实结果，请勿重复操作。');
+          const r=c?.receipt;
+          if(r?.kind==='receipt')return el("section",{className:"yf-check",role:"status"},
+            el("div",{className:"yf-check-head"},el("b",null,"课堂 OA · "+r.no),el("strong",null,yuan(r.total)+" 元"),el("span",null,r.status)),
+            r.status==='审批中'?el("p",null,"已受理，当前审批人　"+(r.approver||"待 OA 更新")):null,
+            r.reason?el("p",null,"驳回原因　"+r.reason):null,
+            r.chain?el("p",null,r.chain):null,
+            r.brief?el("p",null,"给主管的说明　"+r.brief):null,
+            this.files(r.files),
+            el("p",null,"已核对本人列表和单据详情。可在 OA「我发起的」中核实。"));
+          if(r?.kind==='blocked')return el('section',{className:'yf-check'},el('b',null,'OA 校验未通过，单据未生成。'),
+            ...r.rules.map((x,i)=>el("p",{key:i},[x.rule,x.title,x.field,x.detail,x.basis,x.fix].filter(Boolean).join("　"))));
+          if(r?.kind==='unknown')return el('div',{className:'yf-check',role:'alert'},'结果待核实，已暂停重复提交。请查看课堂 OA「我发起的」。');
+          if(c?.invalid)return el('section',{className:'yf-check',role:'alert'},
+            el('b',null,'明细需重新核对，未提交。'),
+            ...(c.warnings||[]).map((text,i)=>el('p',{key:i},text)),
+            el('div',null,c.invalid.join('、')));
+          if(c?.offline)return el('div',{className:'yf-check'},'暂时无法复核 OA 状态。请勿重复提交。');
+          return null;
+        }
+        const delta=Number.isFinite(c.stated)?Math.round((c.total-c.stated)*100)/100:0;
+        const status=c.live&&c.outcome==='allowed-once'?'请先查单':({rejected:'已拒绝 · 未提交',cancelled:'已取消 · 未提交',unavailable:'未获授权 · 未提交','allowed-once':'上次允许 · 未提交'})[c.outcome]||(c.live&&c.active?'待本人核对 · 未提交':'未提交');
+        const detail=c.body.data;
+        return el("section",{className:"yf-check","aria-label":"差旅报销核对",key:c.version},
+          el("div",{className:"yf-check-head"},el("b",null,c.city+"差旅报销 · "+c.count+" 笔"),el("strong",null,"合计 "+yuan(c.total)+" 元"),el("span",null,status)),
+          delta&&!c.live?el("div",{className:"yf-alert",role:"status"},"复算结果与历史回复 "+yuan(c.stated)+" 元相差 "+yuan(Math.abs(delta))+" 元。请以本次逐笔明细为准。"):null,
+          el("div",null,Object.entries(c.byType).map(([k,v])=>k+" "+yuan(v)+" 元").join("　＋　")),
+          c.outcome==="rejected"?el("div",{className:"yf-approved-note",role:"status"},"已拒绝，草稿已保留。如需继续，请发送「请重新列出刚才的明细给我核对。」"):null,
+          c.live&&c.active&&!c.outcome?el("div",{className:"yf-approved-note",role:"status"},
+            el("div",null,"原单　"+detail.trip_no+"　"+c.from+" 至 "+c.to),
+            el("div",null,"预计审批　"+c.approvers),
+            el("div",null,"本次可正式提交课堂 OA。核对无误且愿意试交时，发送「确认提交」，再由本人决定是否允许一次。")):null,
+          c.live&&!c.active&&!['allowed-once','rejected'].includes(c.outcome)?el('div',null,'本次未提交。请发送「请重新列出刚才的明细给我核对。」'):null,
+          c.retryText?el("div",{className:"yf-retry-row"},
+            el("span",null,c.outcome==="allowed-once"?"上次记录为「允许一次」。仅演练，未写入 OA。":"上次未完成拒绝演练。","弹窗请点「拒绝」，不要按回车。"),
+            el("button",{type:"button",className:"yf-retry",disabled:this.state.locked,onClick:this.rehearse},"重新演练拒绝")
+          ):null,
+          (this.state.tip||c.notice)?el("div",{role:"status"},this.state.tip||c.notice):null,
+          el("details",{key:c.version,open:c.live&&c.active?true:undefined},el("summary",null,"查看逐笔明细和预计审批人"),
+            el("div",{className:"yf-check-scroll"},
+              el("p",null,c.who+"　"+detail.trip_no+"　"+c.from+" 至 "+c.to),
+              el("p",null,c.purpose),
+              el("table",null,el("thead",null,el("tr",null,["日期","类型","票号","金额（元）"].map(x=>el("th",{key:x},x)))),
+                el("tbody",null,detail.items.map(x=>el("tr",{key:x.invoice_no},
+                  el("td",null,x.date),el("td",null,x.type+(x.nights?' · '+x.nights+' 晚':'')),el("td",null,x.invoice_no),el("td",null,yuan(x.amount)))))),
+              el("p",null,"抬头　"+detail.items[0].invoice_title),
+              el("p",null,"预计审批　"+c.approvers),
+              el("p",null,"报销说明选填。凭证交付情况未核实。"),
+              el("details",null,el("summary",null,"查看完整参数"),el("pre",null,JSON.stringify(c.body,null,2)))
+            )
+          )
+        );
+      }
+    }
+    function DraftSlot({inputActions,sessionId}) {
+      return el(React.Fragment,null,
+        el("span", {hidden:true,"data-yf-input":"",ref:node=>{if(node&&inputActions)inputs.set(node,inputActions)}}),
+        sessionId?el(ExpenseReview,{key:sessionId,id:sessionId,actions:inputActions}):null);
+    }
+    function fillComposer(button,text) {
+      const home=button.closest('[data-content-phase="hero"]');
+      const ed=home?.querySelector('[data-composer-seat] [contenteditable="true"], [contenteditable="true"][role="textbox"], textarea');
+      if(!ed||ed.disabled)return false;
+      const actions=inputs.get(home.querySelector('[data-yf-input]'));
+      const existing=String(ed.value??ed.innerText??'').trim();
+      if(existing===text){ed.focus();return true}
+      if(actions) {
+        if(!existing||CHIPS.some(c=>c[3]===existing))actions.setDraft(text);
+        else if(!actions.insertText(" "+text,actions.captureInsertion()))return false;
+        actions.persistDraft?.();
+        ed.focus();
+        return true;
+      }
+      if(existing)return false;
       ed.focus();
-      if (ed.tagName === "TEXTAREA") {
-        const value = ed.value.trim() ? ed.value + "\n" + text : text;
-        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(ed, value);
-        ed.dispatchEvent(new Event("input", { bubbles: true }));
-      } else {
-        const range = document.createRange();
-        range.selectNodeContents(ed);
-        range.collapse(false);
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        document.execCommand("insertText", false, (ed.innerText.trim() ? "\n" : "") + text);
-      }
+      const data=new DataTransfer();
+      data.setData("text/plain",text);
+      ed.dispatchEvent(new ClipboardEvent("paste",{clipboardData:data,bubbles:true,cancelable:true}));
+      return (ed.value??ed.innerText??'').includes(text);
     }
 
-    const SUGGESTIONS = [
-      "去上海出差，住宿费每天最多能报销多少？",
-      "帮我汇总本季度的差旅费用，按部门列出支出明细。",
-      "客户合同需要盖章，应该提前准备哪些材料？",
-      "上周的报销申请到哪一步了？现在由谁审批？",
-    ];
-    function Waves() {
-      return el("svg", { className: "yf-waves", viewBox: "0 0 240 90", preserveAspectRatio: "none", "aria-hidden": true },
-        Array.from({ length: 30 }, (_, i) => el("path", {
-          key: i, fill: "none", stroke: i < 14 ? "#85B9FF" : "#9B9CFF", strokeWidth: .86, opacity: .68 - i * .016,
-          d: `M-10 ${65+i*1.3} C65 ${10+i*3.8} 100 ${145-i*3.5} 180 ${48+i*1.25} Q220 ${-2+i*1.3} 255 ${19+i*2.6}`
-        })));
+    class Connected extends React.Component {
+      state = {me:null,error:false};
+      componentDidMount(){this.load(); window.addEventListener("focus",this.load)}
+      componentWillUnmount(){window.removeEventListener("focus",this.load)}
+      load=async()=>{const r=await api("/me");this.setState({me:r.ok?r.me:null,error:!r.ok})}
     }
-    class Home extends React.Component {
-      state = { pending: null, question: 0, failed: false };
-      componentDidMount() {
-        this.load();
-        window.addEventListener("focus", this.load);
-      }
-      componentWillUnmount() { window.removeEventListener("focus", this.load); }
-      load = async () => {
-        const result = await api("/applications");
-        this.setState({ failed: !result.ok, pending: (result.items || []).filter(a => a.status === "审批中") });
-      };
-      render() {
-        const { pending, question, failed } = this.state;
-        const approver = pending?.[0]?.current_approver?.split("（")[0];
-        const caption = failed ? "点击重新连接 OA" : !pending ? "正在读取单据…" :
-          !pending.length ? "暂无审批中的单据" : approver ? "最近一笔由" + approver + "审批" : pending[0].title;
-        const task = ([label, ic, text], pill) => el("button", { type: "button", key: ic, onClick: () => fillComposer(text), "aria-label": label, title: text },
-          el("span", { className: "yf-symbol yf-" + ic }, icon(I[ic], 16)), label, pill ? null : icon(I.right, 14));
-        return el("span", { className: "yf-home" },
-          el("span", { className: "yf-welcome" }, Logo(56),
-            el("strong", { role: "heading", "aria-level": 1 }, "你好，今天想办点什么？"),
-            el("span", null, "查制度、办审批、做报表，都可以交给云帆。")),
-          el("span", { className: "yf-cards" },
-            el("button", { className: "yf-progress", type: "button", onClick: failed ? this.load : () => goNav("我的单据") },
-              el(Waves),
-              el("span", { className: "yf-cap" }, icon(I.clock, 16), "审批进度", icon(I.arrow, 16)),
-              el("span", { className: "yf-number" }, el("b", null, failed || !pending ? "–" : pending.length), "张单据审批中"),
-              el("span", { className: "yf-detail", title: caption }, caption)),
-            el("span", { className: "yf-forms" },
-              el("span", { className: "yf-cap" }, "常用申请"),
-              [2, 3, 6].map(i => task(CHIPS[i], false))),
-            el("span", { className: "yf-ask" },
-              el("span", { className: "yf-cap" }, icon(I.spark, 17), "试试这样问",
-                el("button", { type: "button", title: "换个问题", "aria-label": "换个问题", onClick: () => this.setState({ question: (question + 1) % SUGGESTIONS.length }) }, icon(I.refresh, 15))),
-              el("button", { className: "yf-suggestion", type: "button", onClick: () => fillComposer(SUGGESTIONS[question]) },
-                el("span", { "aria-live": "polite" }, SUGGESTIONS[question]), el("span", null, "填入对话", icon(I.arrow, 14))))),
-          el("span", { className: "yf-shortcuts" }, [0, 1, 4, 5].map(i => task(CHIPS[i], true))));
+    class Home extends Connected {
+      render(){
+        const {me,error}=this.state;
+        return el("span",{className:"yf-home"},
+          el("span",{className:"yf-welcome"},Logo(50),
+            el("strong",{role:"heading","aria-level":1},(me?.姓名||"你好")+"，今天想办什么事？")),
+          error?el("button",{className:"yf-reload",onClick:this.load},"重新连接 OA"):null,
+          el("strong",null,"常用任务"),
+          el("span",{className:"tasks"},CHIPS.map(([title,ic,desc,text])=>el("button",{type:"button",key:ic,title:text,onClick:e=>this.setState({copy:fillComposer(e.currentTarget,text)?"":text})},
+            el("span",{className:"yf-symbol"},icon(I[ic],18)),el("b",null,title),el("small",null,desc)))),
+          this.state.copy?el("span",{style:{display:"block",userSelect:"text",paddingTop:6}},"可复制到下方输入框　"+this.state.copy):null);
       }
     }
-
-    class Identity extends React.Component {
-      state = { me: null, error: false };
-      componentDidMount() {
-        api("/me").then(r => this.setState({ me: r.ok ? r.me : null, error: !r.ok }));
-      }
-      render() {
-        const { me, error } = this.state;
-        const name = me?.姓名 || "云帆员工";
-        const line = error ? "OA 未连接" : me ? [me.部门, me.职级].filter(Boolean).join(" · ") : "正在连接 OA…";
-        const action = (ic, label, onClick) => el("button", { key: ic, type: "button", className: "yf-tool yf-" + ic, title: label, "aria-label": label, onClick }, icon(I[ic], 19));
-        return el(React.Fragment, null,
-          el("nav", { className: "yf-rail", "aria-label": "快捷导航" },
-            Logo(38),
-            action("chat", "新建对话", newTask),
-            action("search", "搜索最近任务", () => requestAnimationFrame(() => document.querySelector('[data-sidebar-workspace-header] [class*="_searchButton"]')?.click())),
-            el("span", { className: "yf-rule" }),
-            action("grid", "打开 OA 工作台", () => open(CFG.oaWeb + "/workbench")),
-            action("shelf", "打开公司知识库", () => open(CFG.kbWeb))),
-          el("button", { type: "button", className: "yf-id", title: "打开 OA 工作台", onClick: () => open(CFG.oaWeb + "/workbench") },
-            el("span", { className: "yf-av" }, name.slice(-1), me && el("i")),
-            el("span", { className: "yf-idt" }, el("b", null, name), el("span", null, line)), icon(I.ext, 14)));
-      }
+    class Identity extends Connected{
+      render(){const m=this.state.me;
+        return el("button",{type:"button",className:"yf-id",onClick:this.load,title:"重新连接 OA"},
+          el("span",{className:"yf-av"},m?.姓名?.slice(-1)||"云",m?el("i"):null),
+          el("span",{className:"yf-idt"},el("b",null,m?.姓名||"云帆员工"),el("span",null,m?[m.部门,m.职级].join(" · "):this.state.error?"重新连接 OA":"正在连接 OA…")))}
     }
-    function IdentitySlot() { return el(Identity); }
-
-
-    // ============ 我的单据 ============
-    const STATUS = { "审批中": "s1", "已通过": "s2", "已驳回": "s3", "已撤回": "s4" };
-    class AppsPage extends React.Component {
-      constructor(p) { super(p); this.state = { items: null, tab: "全部" }; this.load = this.load.bind(this); }
-      componentDidMount() { this.load(); }
-      load() { this.setState({ items: null }); api("/applications").then((r) => this.setState({ items: r.items || [], error: !r.ok })); }
-      render() {
-        ensureStyles();
-        const items = this.state.items;
-        const tabs = ["全部", "审批中", "已通过", "已驳回", "已撤回"];
-        const count = (t) => (items || []).filter((a) => t === "全部" || a.status === t).length;
-        const shown = (items || []).filter((a) => this.state.tab === "全部" || a.status === this.state.tab);
-        return el("div", { className: "yf-page" },
-          el("div", { className: "yf-head" },
-            el("div", null, el("h1", null, "我的单据", el("span", null, "审批中心"))),
-            el("div", { className: "yf-acts" },
-              el("button", { className: "yf-btn", disabled: items === null, onClick: this.load }, icon(I.refresh, 15), "刷新"),
-              el("button", { className: "yf-btn pri", onClick: () => open(CFG.oaWeb + "/apply") }, icon(I.plus, 16), "发起申请"))),
-          el("div", { className: "yf-tabs" }, tabs.map((t) => el("button", { key: t, className: "yf-tab" + (this.state.tab === t ? " on" : ""), onClick: () => this.setState({ tab: t }) }, t, el("i", null, items ? `(${count(t)})` : "")))),
-          items === null ? el("div", { className: "yf-empty" }, "正在从 OA 读取…") :
-          this.state.error ? el("div", { className: "yf-empty" }, "暂时无法连接 OA，请点击刷新重试。") :
-          shown.length === 0 ? el("div", { className: "yf-empty" }, this.state.tab === "全部" ? "暂无单据" : "暂无" + this.state.tab + "的单据") :
-          el("div", { className: "yf-list" }, shown.map((a) => el("a", { key: a.application_no, className: "yf-row", href: CFG.oaWeb + "/app/" + encodeURIComponent(a.application_no), target: "_blank", rel: "noopener" },
-            el("div", { className: "yf-r1" }, el("span", { className: "yf-rt", title: a.title }, a.title), el("span", { className: "yf-st " + (STATUS[a.status] || "s4") }, a.status)),
-            el("div", { className: "yf-rd" }, a.form + (a.status === "审批中" && a.current_approver ? "　·　当前在 " + a.current_approver : a.dates ? "　·　" + a.dates : "")),
-            el("div", { className: "yf-r3" }, el("span", null, a.application_no + "　" + (a.submitted_at || "").slice(0, 16)),
-              el("b", null, a.form_code === "LEAVE" ? (a.amount ? a.amount + " 天" : "") : a.amount ? "¥ " + Number(a.amount).toLocaleString("zh-CN") : ""))))));
-      }
-    }
-
-    // ============ 知识库 ============
-    class KbPage extends React.Component {
-      constructor(p) { super(p); this.state = { libs: null, lib: 0, doc: null, chunks: null }; }
-      componentDidMount() { this.load(); }
-      load = async () => {
-        this.setState({ error: false, libs: null });
-        const r = await api("/kb");
-        this.setState({ libs: r.libraries || [], error: !r.ok });
-      };
-      async pick(doc) {
-        this.setState({ doc, chunks: null, failed: false });
-        const result = await api("/kb/chunks?id=" + encodeURIComponent(doc.id));
-        this.setState(state => state.doc === doc ? { chunks: result.chunks || [], failed: !result.ok } : null);
-      }
-      render() {
-        ensureStyles();
-        const libs = this.state.libs || [];
-        const lib = libs[this.state.lib];
-        const total = libs.reduce((n, l) => n + l.docs.length, 0);
-        return el("div", { className: "yf-page" },
-          el("div", { className: "yf-head" },
-            el("div", null, el("h1", null, "资料库", el("span", null, "公司制度")),
-              el("p", null, this.state.error ? "无法连接知识库" : this.state.libs ? `${libs.length} 个知识库 · ${total} 篇文档，制度以现行文件为准。` : "正在读取知识库…")),
-            el("div", { className: "yf-acts" }, el("button", { className: "yf-btn pri", onClick: () => open(CFG.kbWeb) }, "管理知识库"))),
-          this.state.error ? el("button", { className: "yf-btn", onClick: this.load }, "重新加载") :
-          el("div", { className: "yf-kb" },
-            el("div", { className: "yf-col" }, el("div", { className: "yf-ch" }, "知识库"),
-              libs.map((l, i) => el("button", { type: "button", key: l.id, className: "yf-li" + (i === this.state.lib ? " on" : "") + (l.name.includes("废止") ? " arch" : ""), onClick: () => this.setState({ lib: i, doc: null, chunks: null }) }, l.name, el("em", null, l.docs.length)))),
-            el("div", { className: "yf-col" }, el("div", { className: "yf-ch" }, lib ? lib.description || lib.name : "文档"),
-              (lib ? lib.docs : []).map((d) => el("button", { type: "button", key: d.id, className: "yf-li" + (this.state.doc && this.state.doc.id === d.id ? " on" : ""), onClick: () => this.pick(d) }, d.title))),
-            el("div", { className: "yf-col", key: this.state.doc?.id },
-              el("div", { className: "yf-ch" }, this.state.doc ? `《${this.state.doc.title}》切片${this.state.chunks ? "（共 " + this.state.chunks.length + " 片）" : ""}` : "选择文档，查看内容切片"),
-              this.state.doc && this.state.chunks === null ? el("div", { className: "yf-empty" }, "读取中…") : null,
-              this.state.doc && this.state.failed ? el("button", { className: "yf-btn", onClick: () => this.pick(this.state.doc) }, "读取失败，点击重试") : null,
-              (this.state.chunks || []).map((c) => el("div", { key: c.index, className: "yf-chunk" },
-                el("h4", null, `第 ${Number(c.index) + 1} 片 · 第 ${c.start}–${c.end} 字`), el("pre", null, c.content))))));
-      }
-    }
-
-    // ============ 技能 ============
-    class SkillsPage extends React.Component {
-      constructor(p) { super(p); this.state = { skills: null }; }
-      componentDidMount() { api("/skills").then((r) => this.setState({ skills: (r && r.skills) || [] })); }
-      render() {
-        ensureStyles();
-        const NAMES = { "yunfan-travel": "差旅办事流程", "yunfan-templates": "公司文件模板", "yunfan-redlines": "红线与合规" };
-        const card = (ic, title, code, desc, pill, warn) => el("div", { className: "yf-card", key: title },
-          el("div", { className: "yf-ct" }, el("span", { className: "yf-ric", style: { width: 30, height: 30, borderRadius: 8 } }, icon(I[ic], 16)),
-            el("span", { style: { display: "flex", flexDirection: "column", minWidth: 0 } }, NAMES[(code || "").slice(1)] || title, code ? el("code", null, code) : null),
-            pill ? el("span", { className: "yf-pill" + (warn ? " w" : "") }, pill) : null),
-          el("div", { className: "yf-cd" }, desc));
-        return el("div", { className: "yf-page" },
-          el("div", { className: "yf-head" }, el("div", null, el("h1", null, "技能与连接"), el("p", null, "云帆会根据任务自动选择技能。你也可以输入 / 手动调用。"))),
-          el("div", { className: "yf-sec" }, "公司技能"),
-          el("div", { className: "yf-grid" }, (this.state.skills || []).map((s) => card("spark", s.title, "/" + s.id, s.description, "已安装"))),
-          el("div", { className: "yf-sec" }, "连接的公司系统"),
-          el("div", { className: "yf-grid" },
-            card("book", "公司知识库", null, "查制度、通知、操作指引。只读，回答必须给出处。", "只读"),
-            card("doc", "云帆 OA", null, "查询身份和单据。提交或撤回申请前需要你确认，OA 会按公司制度校验。", "读写 · 需确认", true)),
-          el("div", { className: "yf-sec" }, "通用能力"),
-          el("div", { className: "yf-grid" },
-            card("doc", "办公文档", null, "生成 Word、Excel、PPT，按公司模板排版，存到“云帆Work产出”文件夹。"),
-            card("cal", "定时任务", null, "让云帆 Work 定时帮你做事，比如每周一整理上周报销进度。")));
-      }
-    }
-
-    const navIcon = (ic) => function Row() { return el("span", { style: { display: "inline-flex", width: 18, height: 18, alignItems: "center", justifyContent: "center" } }, icon(I[ic], 18)); };
-    const page = (C) => function Page() { return el(C); };
+    function IdentitySlot(){return el(Identity)}
 
     // ============ 文字与杂项 ============
     function retext(root) {
@@ -625,14 +483,8 @@ body:has([data-conversation-content]) .yf-rail .yf-chat:not(:hover){color:var(--
       reg("sidebar.brand.name", {}, SidebarName);
       reg("conversation.hero.brand.mark", {}, HeroMark);
       reg("conversation.header.leading", {}, Header);
+      reg("conversation.input.dock", {id:"yunfan-draft",order:90}, DraftSlot);
       reg("sidebar.footer.action", { id: "yunfan-identity", order: 1 }, IdentitySlot);
-      const nav = (id, label, order, ic, C) => {
-        reg("sidebar.panellist", { id, order, label: () => label }, navIcon(ic));
-        reg("main", { key: id, inject: () => ({}) }, page(C));
-      };
-      nav("yunfan-apps", "我的单据", 2, "doc", AppsPage);
-      nav("yunfan-kb", "资料库", 3, "book", KbPage);
-      nav("yunfan-skills", "技能", 4, "spark", SkillsPage);
       ctx.effect && ctx.effect(() => () => { if (observer) { observer.disconnect(); observer = null; } document.getElementById("yunfan-brand-style")?.remove(); }, "yunfan-brand: retext");
     }
     module.exports.apply = apply; module.exports.inject = inject;
