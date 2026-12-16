@@ -1,7 +1,7 @@
 """独立终端安装、完整性、账号隔离和原版离线回归。只在临时 HOME 中执行。"""
 from pathlib import Path as P
 import json,os,sys,tempfile,subprocess,shutil,tarfile,zipfile,re
-from build import TAGS,sha,check,git,scan,DSH
+from build import TAGS,sha,check,git,scan
 
 def env(home):
     return dict(HOME=str(home),PATH="/usr/bin:/bin:/usr/sbin:/sbin",LANG="en_US.UTF-8",TMPDIR=str(home),USER="test",LOGNAME="test")
@@ -17,15 +17,18 @@ def assert_archive(v,out,home):
     digest=sha(f)
     check((out/(f.name+'.sha256')).read_text().strip()==f'{digest}  {f.name}',"整包 SHA-256 错误")
     with zipfile.ZipFile(f) as z:
-        check(sorted(z.namelist())==sorted(name+'/'+n for n in ('安装云帆Work.command','安装说明.md','product.tar.gz','manifest.json','runtime.zip')),"清单不符")
+        check(sorted(z.namelist())==sorted(name+'/'+n for n in ('安装云帆Work.command','安装说明.md','product.tar.gz','manifest.json')),"清单不符")
     run(['/usr/bin/ditto','-x','-k',f,home],home)
     base=home/name
-    check(sha(base/'runtime.zip')==DSH,"内置运行程序不一致")
+    check(not (base/'runtime.zip').exists(),'不应捆绑宿主')
     with tarfile.open(base/'product.tar.gz') as tg:
         check(all(x.isfile() for x in tg),"产品包含非普通文件")
         for x in tg:scan(tg.extractfile(x).read(),x.name)
     root=home/'Applications'/('云帆 Work '+v)
     installer=[base/'安装云帆Work.command']
+    run(installer+[home/'不存在.app'],home,ok=False,expected='请先安装')
+    check(not root.exists(),'缺宿主时不应写入')
+    if len(sys.argv)>2:installer.append(P(sys.argv[2]).resolve())
     tgz=base/'product.tar.gz'
     original=tgz.read_bytes()
     tgz.write_bytes(original+b'bad')
@@ -38,7 +41,11 @@ def assert_archive(v,out,home):
     check(meta['commit']==TAGS[v] and sha(root/'manifest.json')==sha(base/'manifest.json'),"来源清单不一致")
     for key,value in meta["sha256"].items():
         check(sha(root/key)==value,key)
-    check(all(not p.is_symlink() or root in p.resolve().parents for p in root.rglob("*")),"外部符号链接")
+    host=root/'app/.runtime/DeepSeek Harness.app'
+    check(host.is_symlink() and host.is_dir() and root not in host.resolve().parents,"必须使用已安装的外部宿主")
+    if len(sys.argv)>2:check(host.resolve()==P(sys.argv[2]).resolve(),"选用的宿主错误")
+    check(all(not p.is_symlink() or p==host or root in p.resolve().parents for p in root.rglob("*")),"出现额外外部符号链接")
+    check(not any(x.name=="runtime.zip" for x in root.rglob("*")) and not meta["sharedHost"]["included"],"存在内置运行时")
     run([root/'启动云帆Work.command','--version'],home,expected=v)
     run([root/'启动云帆Work.command'],home,ok=False,expected="配置课堂账号")
     run([root/'本机检查.command'],home,expected="本机检查通过")
@@ -103,5 +110,6 @@ if __name__=='__main__':
         print(v,home.name,flush=True)
         root,digest=assert_archive(v,out,home)
         count=regression(v,root,node)
-        results[v]=dict(folder=str(root),sha256=digest,node=count)
+        results[v]=dict(folder=str(root),sha256=digest,node=count,host=str((root/'app/.runtime/DeepSeek Harness.app').resolve()))
+        check(len({r["host"] for r in results.values()})==1,'必须复用同一个宿主')
         (out/'local-tests.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
