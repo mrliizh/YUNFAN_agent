@@ -59,6 +59,11 @@ for profile in desktop yunfan; do
   done
   ln -sfn "../../../../../plugins/weknora" "$modules/@wxg-prc-cpg/dsh-weknora"
 done
+# 只读联测使用配套的 MCP 和知识库客户端。在加载模型凭据和工作区前退出。
+if [ "${1:-}" = --check-services ]; then
+  export ELECTRON_RUN_AS_NODE=1
+  exec "$APP/MacOS/DeepSeek Harness" --expose-internals "$ROOT/tests/check-services.mjs" --live-readonly
+fi
 workdir="$ROOT/../办公区"
 mkdir -p "$workdir/云帆Work产出"
 cd "$workdir"
