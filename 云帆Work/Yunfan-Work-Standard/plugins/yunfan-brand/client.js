@@ -547,7 +547,25 @@ body:has(.yf-connectors) .yf-rail .yf-plug{background:var(--yf-solid);color:var(
     const api = (p) => fetch("/api/yunfan" + p, { credentials: "same-origin" }).then((r) => r.json()).catch(() => ({ ok: false }));
     const open = (url) => { if (/^https?:\/\//i.test(url)) window.open(url, "_blank", "noopener"); };
     let CFG = {oaWeb:"",kbWeb:""};
-    api("/config").then(c => { if (c.ok) CFG = c; });
+    function updateTitle() {
+      const title = CFG.appVersion ? "云帆 Work · " + CFG.appVersion : "云帆 Work";
+      if (document.title !== title) document.title = title;
+    }
+    const configReady = api("/config").then(c => {
+      if (c?.ok) { CFG = c; updateTitle(); }
+    });
+    // 首次渲染可能比配置早，也可能比它晚。复用这一次请求。
+    class VersionLabel extends React.Component {
+      state = { version: CFG.appVersion };
+      componentDidMount() {
+        this.active = true;
+        configReady.then(() => {
+          if (this.active && CFG.appVersion) this.setState({ version: CFG.appVersion });
+        });
+      }
+      componentWillUnmount() { this.active = false; }
+      render() { return this.state.version ? el("span", null, this.state.version) : null; }
+    }
 
     function SidebarMark() { return Logo(31); }
     function SidebarName() { return el("span", { className: "yf-brand" }, "工作台"); }
@@ -560,7 +578,7 @@ body:has(.yf-connectors) .yf-rail .yf-plug{background:var(--yf-solid);color:var(
     const newTask = () => document.querySelector('[data-slot="sidebar.session.action"] button[class*="_newSession"]')?.click();
     function Header() {
       return el("div", { className: "yf-bar" },
-        el("strong", null, "云帆 Work"), el("span", null, "2.1"),
+        el("strong", null, "云帆 Work"), el(VersionLabel),
         el("div", { className: "yf-actions" },
           el("button", { type: "button", onClick: () => goNav("我的单据") }, icon(I.doc, 15), "我的单据"),
           el("button", { type: "button", onClick: newTask }, icon(I.plus, 16), "新建任务")));
@@ -1310,7 +1328,7 @@ body:has(.yf-connectors) .yf-rail .yf-plug{background:var(--yf-solid);color:var(
       root.querySelectorAll('[data-approval-scroll] [class*="_headline"]').forEach(n => {
         n.classList.toggle("yf-check", n.textContent.startsWith("云帆 OA · "));
       });
-      if (document.title !== "云帆 Work · 2.1") document.title = "云帆 Work · 2.1";
+      updateTitle();
     }
     let observer = null;
     function startRetext() {

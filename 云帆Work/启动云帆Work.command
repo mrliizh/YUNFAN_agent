@@ -2,11 +2,16 @@
 set -u
 umask 077
 cd "${0:A:h}" || exit 1
-if /usr/sbin/lsof -nP -iTCP:3092 -sTCP:LISTEN -t >/dev/null 2>&1; then
-  echo "本机 3092 端口已在使用。如已打开云帆 Work 2.1，请使用原来的浏览器页面。"
+app_version="$(./Yunfan-Work-Standard/Start.command --version)" || exit 1
+if [[ "${1:-}" == --version ]]; then
+  printf '%s\n' "$app_version"
   exit 0
 fi
-echo "云帆 Work 2.1  ·  浏览器版  ·  课堂模拟"
+if /usr/sbin/lsof -nP -iTCP:3092 -sTCP:LISTEN -t >/dev/null 2>&1; then
+  echo "本机 3092 端口已在使用。如已打开云帆 Work $app_version，请使用原来的浏览器页面。"
+  exit 0
+fi
+echo "云帆 Work $app_version  ·  浏览器版  ·  课堂模拟"
 echo "请保留此窗口，等待浏览器打开。退出时按 Control+C。"
 echo "本版文件保存到「云帆Work / 办公区 / 云帆Work产出」。"
 export YUNFAN_PORT=3092
