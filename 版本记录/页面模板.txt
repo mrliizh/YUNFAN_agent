@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>云帆 Work · 版本变化</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#1c2c42;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}
+header{background:#132a44;color:#fff}header>div,main,footer{max-width:1200px;margin:auto;padding:0 32px}
+header>div{display:flex;align-items:center;justify-content:space-between;height:74px;gap:16px}header b{font-size:19px;letter-spacing:.3px}
+header span{font-size:13px;color:#c6d5e7}svg{vertical-align:middle;margin:-4px 10px 0 0}
+main{display:grid;grid-template-columns:234px minmax(0,1fr);gap:40px;margin:36px auto 0}
+aside{align-self:start;position:sticky;top:20px}aside p,footer,p{margin:0}aside h2{font-size:13px;color:#61748c;margin:12px 12px 10px}button,input{font:inherit;color:inherit}button,summary{cursor:pointer}
+nav button{background:transparent;text-align:left;width:100%;border:0;border-radius:9px;padding:11px 12px;margin:1px 0;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:550}
+nav button i{font:12px ui-monospace,monospace;color:#687e98}
+nav button:hover,summary:hover{background:#eef3fa}nav button[aria-pressed=true]{background:#dce9fd;color:#144caa;font-weight:650}nav button[aria-pressed=true] i{color:#144caa}
+aside p{border-top:1px solid #dce3eb;margin:20px 12px;padding-top:18px;color:#64758a;font-size:13px}
+.card,.list{background:#fff;border:1px solid #dee5ed;border-radius:14px;overflow:hidden}.card{padding:25px 28px 0}
+#pair{font:13px/1.7 ui-monospace,monospace;overflow-wrap:anywhere;color:#305fb7}h1{font-size:26px;line-height:1.4;margin:9px 0}
+#desc{color:#52667e;max-width:50em;white-space:pre-line;overflow-wrap:anywhere}
+#nums{display:flex;align-items:center;gap:22px;padding:16px 0;margin-top:20px;border-top:1px solid #e3e9f0;font-size:14px;flex-wrap:wrap}
+#nums b{font-size:21px;margin-right:5px;font-variant-numeric:tabular-nums}
+section h2{margin:0;font-size:18px}.toolbar{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:23px 0 12px}input{background:white;border:1px solid #ccd6e1;border-radius:8px;font-size:14px;padding:8px 12px;width:240px;max-width:60%}
+details+details{border-top:1px solid #e3e9ef}summary{display:flex;gap:12px;padding:15px 18px;align-items:center;list-style:none}summary::-webkit-details-marker{display:none}
+summary:before{content:"›";font-size:21px;color:#60768e}details[open] summary:before{transform:rotate(90deg)}
+.file{flex:1;min-width:0;overflow-wrap:anywhere}.file strong{display:block;font-size:14px;font-weight:600}.file small{display:block;font:12px/1.6 ui-monospace,monospace;color:#586c83}
+.flag{background:#edf3fc;color:#2c559c;font-size:12px;font-weight:600;border-radius:5px;padding:2px 7px;white-space:nowrap}
+.add{color:#087353}.del{color:#ae3d43}.flag.add{background:#e3f6ee}.flag.del{background:#fceced}.stat{font:13px/1.6 ui-monospace,monospace;white-space:nowrap}
+pre{margin:0 0 10px;font:12px/1.65 ui-monospace,Menlo,monospace;max-height:505px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;background:#f9fbfc}
+pre span{display:block;padding:1px 15px}pre .add{background:#e5f6ec;color:#075c3f}pre .del{background:#ffeded;color:#903437}pre .hunk{color:#245f9f;background:#e1ebfa}
+.empty{padding:28px;text-align:center;color:#65748a}.tip{color:#697b91;font-size:13px;margin-bottom:12px}
+footer{padding:24px 32px 40px;font-size:13px;color:#62748a}
+@media(max-width:850px){main{grid-template-columns:1fr;gap:12px;margin-top:12px}main,header>div,footer{padding-left:16px;padding-right:16px}aside{position:static}nav{display:grid;grid-template-columns:1fr 1fr;gap:3px}nav button{font-size:13px;padding:9px 6px}nav button i{display:none}aside p{margin:9px 0;padding-top:9px}
+.card{padding:18px 16px 0}h1{font-size:22px}#nums{gap:10px}#nums b{font-size:16px}header span{font-size:11px;max-width:130px}summary{gap:7px;padding:12px 9px}.stat{font-size:11px}.file small{font-size:11px}}
+</style></head><body>
+<header><div><b><svg width="26" height="27" viewBox="0 0 26 27" fill="none" aria-hidden="true"><path d="M7 6v15m0-6c0-5 12-1 12-9" stroke="#8fc9ff" stroke-width="2.3"/><g stroke="#e8f4ff" stroke-width="2"><circle cx="7" cy="5" r="3"/><circle cx="7" cy="22" r="3"/><circle cx="19" cy="5" r="3"/></g></svg>云帆 Work · 版本变化</b><span id="stamp"></span></div></header>
+<main><aside><h2>选择要比较的版本</h2><nav></nav><p>前六组来自留存文件。Git 记录了整理时的源码，无法还原当时每次操作的时间和作者。<br><br>此页只读，切换对比不会更改正在使用的程序。</p></aside>
+<section><div class="card"><div id="pair"></div><h1></h1><p id="desc"></p><div id="nums"></div></div>
+<div class="toolbar"><h2>文件改动</h2><input type="search" placeholder="搜索文件或功能" aria-label="搜索文件或功能"></div>
+<p class="tip">点击一行展开代码。<span class="add">＋ 绿色为新增</span>，<span class="del">− 红色为移除</span>，灰色为上下文。</p>
+<div class="list"></div></section></main>
+<footer>这是本机生成的页面，包含源码。之后双击同目录的「查看最新变化.command」即可刷新。页面不连接外部服务。</footer>
+<script type="application/json" id="data">__GIT_DATA__</script>
+<script>
+const $=s=>document.querySelector(s),data=JSON.parse($('#data').textContent),items=data.items;
+function el(tag,t,c){const e=document.createElement(tag);e.textContent=t;if(c)e.className=c;return e}
+$('#stamp').textContent='本地 Git　更新于 '+data.time;
+const names={'plugins/yunfan-write-guard/read-policy.js':'查单前核验身份，核对制度文号与标题','plugins/yunfan-brand/client.js':'工作台界面与交互','plugins/yunfan-brand/index.js':'工作台读取数据的接口','plugins/yunfan-write-guard/index.js':'工具调用与授权检查','plugins/yunfan-write-guard/office.js':'办公计算与表单核对','home/profiles/desktop/cordis.patch.yml':'桌面端提示词和运行参数','home/profiles/yunfan/cordis.patch.yml':'网页端提示词和运行参数','Start.command':'启动和配置来源','README.md':'使用说明','tests/standard.test.mjs':'标准版回归测试','agents/lead.md':'主助手提示词','agents/approval.md':'差旅办理提示词','agents/policy.md':'制度查询提示词','plugins/yunfan-write-guard/package.json':'业务插件的文件声明'};
+const skills={forms:'表单办理',policy:'制度查询',templates:'办公材料模板',travel:'差旅办理',analysis:'数据分析',redlines:'业务限制'};
+function label(p){const m=p.match(/yunfan-(\w+)\/SKILL.md$/);return names[p]||(m&&skills[m[1]]?skills[m[1]]+'技能':p.split('/').pop())}
+const search=$('input'),box=$('.list');let active;
+function render(){
+const key=search.value.trim().toLowerCase();box.replaceChildren();
+const rows=active.files.filter(f=>(label(f.path)+' '+f.path).toLowerCase().includes(key));
+rows.sort((a,b)=>Number(b.path.endsWith('/read-policy.js'))-Number(a.path.endsWith('/read-policy.js')));
+for(const f of rows){
+ const det=el('details',''),s=el('summary',''),file=el('div','','file'),num=el('div','','stat');
+ file.append(el('strong',label(f.path)),el('small',f.path));
+ num.append(el('span','+'+f.add,'add'),document.createTextNode('  '),el('span','−'+f.sub,'del'));
+ s.append(el('span',{A:'新增',D:'删除',M:'修改'}[f.kind],'flag '+({A:'add',D:'del'}[f.kind]||'')),file,num);
+ det.append(s);
+ det.addEventListener('toggle',()=>{if(!det.open||det.querySelector('pre'))return;
+ const pre=el('pre','');for(const line of f.lines.split('\n'))pre.append(el('span',line||' ',line.startsWith('@@')?'hunk':line.startsWith('+')?'add':line.startsWith('-')?'del':''));det.append(pre)});
+ box.append(det)
+}
+if(!rows.length)box.append(el('p',key?'未找到匹配的文件':'没有已跟踪文件的改动','empty'))
+}
+function select(i){
+ active=items[i];search.value='';const v=active;
+ document.querySelectorAll('nav button').forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+ $('#pair').textContent=v.ids.join('  →  ')+'   /   '+v.label;
+ $('h1').textContent=v.title;$('#desc').textContent=v.summary;const n=$('#nums');n.replaceChildren();
+ for(const [value,unit,c] of [[v.files.length,'个文件',''],[v.files.filter(f=>f.kind==='M').length,'修改',''],[v.files.filter(f=>f.kind==='A').length,'新增','add'],[v.files.filter(f=>f.kind==='D').length,'删除','del']]){
+ const s=el('span','',c);s.append(el('b',value),document.createTextNode(unit));n.append(s)}
+ render();
+}
+items.forEach((i,num)=>{const b=el('button','');b.append(el('i',String(num+1).padStart(2,'0')),document.createTextNode(i.label));b.onclick=()=>select(num);$('nav').append(b)});
+search.oninput=render;select(3);
+</script></body></html>
