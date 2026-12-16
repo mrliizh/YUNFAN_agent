@@ -1,0 +1,11 @@
+.runtime/
+home/
+办公区/
+验收/临时/
+*.env
+*.env.*
+!*.env.example
+*.log
+.DS_Store
+node_modules/
+__pycache__/

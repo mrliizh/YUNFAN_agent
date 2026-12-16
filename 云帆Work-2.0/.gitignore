@@ -1,0 +1,9 @@
+*.env
+.runtime/
+办公区/
+验收/
+**/node_modules/
+Yunfan-Work-Standard/home/*
+!Yunfan-Work-Standard/home/skills/
+!Yunfan-Work-Standard/home/profiles/
+Yunfan-Work-Standard/plugins/weknora/
