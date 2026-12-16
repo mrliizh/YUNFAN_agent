@@ -17,13 +17,10 @@ DSH="$APP/Resources/runtime/cli/bin/dsh"
 fail() { echo "云帆 Work 启动失败。$1" >&2; exit 1; }
 [ -x "$DSH" ] && [ -x "$APP/MacOS/DeepSeek Harness" ] || fail '请将 DeepSeek Harness 桌面版安装到「应用程序」。'
 [ "$("$DSH" --version)" = "0.3.0-rc.1" ] || fail '此课堂版本配套 DeepSeek Harness 0.3.0-rc.1，请核对版本。'
-if [ ! -f yunfan.env ]; then
-  cp yunfan.env.example yunfan.env
-  echo '已创建 yunfan.env，请填入三项课堂密钥，保存后重新打开。也可以复制自己的第一阶段配置。'
-  if [ -t 0 ]; then open -e "$ROOT/yunfan.env"; fi
-  exit 1
+PAIR_ENV="$ROOT/../../云帆Work-2.0/Yunfan-Work-Standard/yunfan.env"
+if [ ! -f "$PAIR_ENV" ]; then
+  fail '请先配置原课堂版账号。'
 fi
-chmod 600 yunfan.env
 # 只读约定的变量，不执行配置里的命令。
 unset AIHUBMIX_API_KEY YUNFAN_OA_KEY YUNFAN_KB_KEY YUNFAN_KB_URL YUNFAN_OA_URL
 while IFS= read -r line || [ -n "$line" ]; do
@@ -35,7 +32,7 @@ while IFS= read -r line || [ -n "$line" ]; do
       case "$value" in \"*\") value=${value:1:${#value}-2};; \'*\') value=${value:1:${#value}-2};; esac
       export "$key=$value" ;;
   esac
-done < yunfan.env
+done < "$PAIR_ENV"
 for key in AIHUBMIX_API_KEY YUNFAN_OA_URL YUNFAN_OA_KEY YUNFAN_KB_URL YUNFAN_KB_KEY; do
   [ -n "${!key:-}" ] || fail "请在 yunfan.env 中填写 $key。"
 done
@@ -78,7 +75,7 @@ case "${1:-}" in
     echo '网页版配置解析通过，两个入口的插件路径均已核实。请在连接器里检查账号和服务。' ;;
   --web)
     shift
-    exec "$DSH" --profile yunfan --host 127.0.0.1 --port "${YUNFAN_PORT:-3091}" "$@" ;;
+    exec "$DSH" --profile yunfan --host 127.0.0.1 --port "${YUNFAN_PORT:-3092}" "$@" ;;
   "") exec "$APP/MacOS/DeepSeek Harness" --user-data-dir="$ROOT/../.runtime/desktop" ;;
   *) fail '未知启动选项。' ;;
 esac

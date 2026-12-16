@@ -37,15 +37,16 @@ test('实际提交字段生成核对内容，遵循 OA 晚数默认规则',()=>{
   assert.match(submit('COUPON',{face_value:5,quantity:100}),/500.00/)
   for (const [code,name] of [['LEAVE','请假'],['DISCOUNT','折扣'],['SEAL','用印']]) assert.ok(submit(code,{reason:'a\nb'}).includes(name))
 })
-test('平台在每次写操作前要求确认，读取放行',async()=>{
+test('平台在每次写操作前要求确认，未核身份时阻止读取详情',async()=>{
   let guard
-  apply({tools:{register:t=>assert.equal(t.name,'yunfan_check')},on:(event,fn)=>{assert.equal(event,'tools/pre-execute');guard=fn}})
+  apply({tools:{register:t=>assert.equal(t.name,'yunfan_check')},on:(event,fn)=>{if(event==='tools/pre-execute')guard=fn}})
   for (const name of ['submit_application','withdraw_application']) for(let i=0;i<2;i++) {
     const result=await guard({name:'mcp__yunfan_oa__'+name,arguments:{application_no:'TR-20261214-003'}},()=>assert.fail())
     assert.equal(result.kind,'ask')
     if(name.startsWith('withdraw')) assert.match(result.displayReason.zh,/TR-20261214-003/)
   }
-  assert.equal(await guard({name:'mcp__yunfan_oa__get_application'},()=>true),true)
+  assert.equal((await guard({name:'mcp__yunfan_oa__get_application'},()=>assert.fail())).kind,'deny')
+  assert.equal(await guard({name:'mcp__yunfan_oa__whoami'},()=>true),true)
 })
 test('连接器区分未配置、认证失败、缺少工具和可用状态，拒绝非法单号',async t=>{
   let ready=false, status=200
