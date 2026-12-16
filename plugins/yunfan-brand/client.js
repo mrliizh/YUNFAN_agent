@@ -977,8 +977,19 @@ body:has(.yf-connectors) .yf-rail .yf-plug{background:var(--yf-solid);color:var(
       try { body = JSON.parse(raw); } catch {}
       try { args = JSON.parse(root.call?.argsRaw || root.argsRaw); } catch {}
       const write = id==="submit_application" || id==="withdraw_application";
-      const denied = root.isError && /denied|rejected|拒绝|取消/i.test([root.error?.code,raw.slice(0,200)].join(" "));
-      const failed = root.isError || body?.ok===false || body?.error || (oa && (!body || (write && (!body.ok || !body.application_no))));
+      // 只有平台拒绝信号代表本人取消。连接被拒绝或网关超时不能作为未写入的证明。
+      const denied = root.isError && (/^(?:DENIED|USER_REJECTED|APPROVAL_REJECTED)$/i.test(root.error?.code||"") ||
+        /^(?:Error:\s*)?(?:(?:the )?user (?:rejected|denied|cancelled|canceled)\b|(?:用户|本人)已?(?:拒绝|取消))/i.test(raw.trim()));
+      const validNumber = typeof body?.application_no==="string" && /^[A-Z]{2}-\d{8}-\d{3,}$/.test(body.application_no);
+      const matchesTarget = !args?.application_no || args.application_no===body?.application_no;
+      const hasViolations = Array.isArray(body?.violations) && body.violations.length>0;
+      const invalidRead = id==="get_application" && (!validNumber || !matchesTarget || !body?.status);
+      const invalidReceipt = write && (body?.ok!==true || !validNumber || !matchesTarget || hasViolations ||
+        (id==="withdraw_application" && body?.status!=="已撤回"));
+      const failed = root.isError || body?.ok===false || body?.error || (oa && !body) || invalidReceipt || invalidRead;
+      const transportError = write && body?.ok===false && /timed?\s*out|etimedout|econnreset|断开|超时|结果未知|状态未知/i.test(
+        JSON.stringify([body.code,body.error,body.message]));
+      const uncertain = settled && write && !denied && !!failed && (body?.ok!==false || transportError);
       const received = settled && !denied && !root.isError && (oa ? !!body : !!raw);
       const state = !settled ? "wait" : denied ? "cancel" : failed ? "fail" : "ok";
       let note = "";
@@ -991,11 +1002,22 @@ body:has(.yf-connectors) .yf-rail .yf-plug{background:var(--yf-solid);color:var(
         if (id==="weknora_search") note=args?.query;
         if (id==="weknora_read_document") note=raw.match(/^Document (.+?) \([0-9a-f-]+\)/i)?.[1] || "制度原文";
         if (id==="present") note=raw.split("\n").filter(s=>s.startsWith("Presented ")).map(s=>s.split("/").at(-1)).join("、");
-        if (id==="yunfan_check") note=body?.合计元!=null ? money(body.合计元) : body?.费用分析 ? "核算部门差额" : body?.今天;
-      } else if (state==="fail") note = body?.violations?.map?.(x=>x.code).join("、") || "查看执行详情";
-      const label=id==="yunfan_check" && !args?.lines && !args?.rows ? "核对日期" : stages[id];
-      const item={name,id,system,state,write,label,received,note:String(note||"").slice(0,120)};
-      if (state==="ok" && oa && (write || id==="get_application") && /^[A-Z]{2}-\d{8}-\d{3,}$/.test(body.application_no)) {
+        if (id==="yunfan_check") {
+          const notes=[];
+          if (body?.报价?.成交价!=null) notes.push("折后成交价 "+money(body.报价.成交价));
+          if (body?.合计元!=null) notes.push(money(body.合计元));
+          if (body?.费用分析) notes.push("核算部门差额");
+          note=notes.join("　·　") || body?.今天;
+        }
+      } else if (uncertain || (write && !settled)) note = "如未收到回执，请先查单核实，勿重复办理";
+      else if (invalidRead) note = "未取得匹配的单据详情，请核对单号和访问权限";
+      else if (state==="fail") note = Array.isArray(body?.violations) && body.violations.map(x=>x?.code || x?.rule).filter(Boolean).join("、") || "查看执行详情";
+      const label=id==="yunfan_check" && !args?.lines && !args?.rows && !args?.quote && !body?.报价 && !body?.明细 ? "核对日期" : stages[id];
+      const item={name,id,system,state,write,label,received,uncertain,note:String(note||"").slice(0,120)};
+      if (state==="ok" && id==="yunfan_check" && Array.isArray(body?.明细) && body.明细.length>1) {
+        item.parts=body.明细.map(r=>money(r?.单价)+" × "+r?.数量).join("、").slice(0,130);
+      }
+      if (state==="ok" && oa && (write || id==="get_application") && validNumber && matchesTarget) {
         item.bill = {no:body.application_no,title:body.title||body.form||"OA 申请",status:body.status,
           owner:body.current_approver, amount:body.form_code==="LEAVE" || args?.form_code==="LEAVE" ? (body.amount!=null ? body.amount+" 天":"") : money(body.amount)};
       }
@@ -1025,11 +1047,16 @@ body:has(.yf-connectors) .yf-rail .yf-plug{background:var(--yf-solid);color:var(
       const stopped = ["aborted","interrupted","error"].includes(boundary.end?.data?.reason?.kind);
       const status = stopped ? "任务中断" : question ? "等你补充" :
         lastWrite?.state==="wait" ? (closed?"结果待核实":"等待授权") :
-        lastWrite?.state==="cancel" ? "已取消操作" : lastWrite?.state==="fail" ? "未获成功回执" :
+        lastWrite?.state==="cancel" ? "已取消操作" : lastWrite?.uncertain ? "结果待核实" : lastWrite?.state==="fail" ? "未获成功回执" :
         !closed ? "办理中" : failed ? "有异常" : lastWrite ? "已收到回执" :
         bill ? "已查到单据" : calls.some(c=>c.id==="present") ? "已交付" : "已查询";
-      const form = calls.findLast(c=>c.form)?.form;
-      const title = lastWrite?.id==="withdraw_application" ? "撤回申请" : form ||
+      const mixed = !lastWrite && new Set(calls.map(c=>c.form).filter(Boolean)).size>1;
+      // 保留原始事件。多表单咨询只列各项输入，避免把无关业务的合计当作应付金额。
+      if (mixed) calls.forEach((c,i)=>{
+        if (c.parts) calls[i]={...c,note:"分项输入　"+c.parts};
+      });
+      const form = mixed ? "多项业务核对" : calls.findLast(c=>c.form)?.form;
+      const title = lastWrite?.id==="withdraw_application" ? "撤回申请" : form || (lastWrite ? "提交申请" : "") ||
         (calls.some(c=>c.id==="query_expense_stats") ? "费用分析" : calls.some(c=>c.id==="list_my_applications" || c.bill) ? "单据查询" :
         calls.some(c=>c.system==="知识库") ? "制度查询" : "办理记录");
       return {calls,bill,title,closed,status,failed:failed||stopped,readOnly:!lastWrite};
