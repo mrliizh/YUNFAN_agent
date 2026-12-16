@@ -8,7 +8,7 @@ if /usr/sbin/lsof -nP -iTCP:3092 -sTCP:LISTEN -t >/dev/null 2>&1; then
 fi
 echo "云帆 Work 2.1  ·  浏览器版  ·  课堂模拟"
 echo "请保留此窗口，等待浏览器打开。退出时按 Control+C。"
-echo "本版文件保存到「云帆Work-2.1 / 办公区 / 云帆Work产出」。"
+echo "本版文件保存到「云帆Work / 办公区 / 云帆Work产出」。"
 export YUNFAN_PORT=3092
 cd Yunfan-Work-Standard || exit 1
 ./Start-Web.command 2>&1 | /usr/bin/awk '
