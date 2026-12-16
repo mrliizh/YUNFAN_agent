@@ -25,11 +25,11 @@ sys.argv=['run.py','--no-open']
 m['main']()
 `
 async function start(v,root){
-  const home=dirname(dirname(root))
+  const home=dirname(root)
   assert(home.startsWith(out+'/空白 HOME '))
   assert(readFileSync(join(root,'app/yunfan.env'),'utf8').split('dummy-local-test').length===4)
-  const exe=join(root,'app/.runtime/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/python/bin/python3')
-  const child=spawn(exe,['-I','-B','-c',script],{cwd:root,detached:true,env:{HOME:home,USER:'test',LOGNAME:'test',LANG:'en_US.UTF-8',TMPDIR:home,PATH:'/usr/bin:/bin:/usr/sbin:/sbin'},stdio:['ignore','pipe','pipe']})
+  const exe=join(cases[v].host,'Contents/Resources/runtime/primary-runtime/dependencies/python/bin/python3')
+  const child=spawn(exe,['-I','-B','-c',script],{cwd:root,detached:true,env:{YUNFAN_HARNESS_APP:cases[v].host,HOME:home,USER:'test',LOGNAME:'test',LANG:'en_US.UTF-8',TMPDIR:home,PATH:'/usr/bin:/bin:/usr/sbin:/sbin'},stdio:['ignore','pipe','pipe']})
   processes.push(child)
   let stream=''
   for(const ch of [child.stdout,child.stderr])ch.on('data',b=>{stream+=b})

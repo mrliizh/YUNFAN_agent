@@ -1,10 +1,10 @@
 """独立终端安装、完整性、账号隔离和原版离线回归。只在临时 HOME 中执行。"""
 from pathlib import Path as P
-import json,os,sys,tempfile,subprocess,shutil,tarfile,zipfile,re
+import json,os,sys,tempfile,subprocess,shutil,tarfile,re
 from build import TAGS,sha,check,git,scan
 
 def env(home):
-    return dict(HOME=str(home),PATH="/usr/bin:/bin:/usr/sbin:/sbin",LANG="en_US.UTF-8",TMPDIR=str(home),USER="test",LOGNAME="test")
+    return dict(YUNFAN_HARNESS_APP=str(host),HOME=str(home),PATH="/usr/bin:/bin:/usr/sbin:/sbin",LANG="en_US.UTF-8",TMPDIR=str(home),USER="test",LOGNAME="test")
 def run(cmd,home,cwd=None,ok=True,expected=None,timeout=150):
     res=subprocess.run(cmd,cwd=cwd or home,env=env(home),stdin=subprocess.DEVNULL,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=timeout)
     if (res.returncode==0)!=ok or expected and expected not in res.stdout:
@@ -13,44 +13,34 @@ def run(cmd,home,cwd=None,ok=True,expected=None,timeout=150):
     return res.stdout.strip()
 def assert_archive(v,out,home):
     name=f'Yunfan-Work-{v}-macOS-arm64'
-    f=out/(name+'.zip')
+    f=out/(name+'.tar.xz')
     digest=sha(f)
     check((out/(f.name+'.sha256')).read_text().strip()==f'{digest}  {f.name}',"整包 SHA-256 错误")
-    with zipfile.ZipFile(f) as z:
-        check(sorted(z.namelist())==sorted(name+'/'+n for n in ('安装云帆Work.command','安装说明.md','product.tar.gz','manifest.json')),"清单不符")
-    run(['/usr/bin/ditto','-x','-k',f,home],home)
-    base=home/name
-    check(not (base/'runtime.zip').exists(),'不应捆绑宿主')
-    with tarfile.open(base/'product.tar.gz') as tg:
-        check(all(x.isfile() for x in tg),"产品包含非普通文件")
-        for x in tg:scan(tg.extractfile(x).read(),x.name)
-    root=home/'Applications'/('云帆 Work '+v)
-    installer=[base/'安装云帆Work.command']
-    run(installer+[home/'不存在.app'],home,ok=False,expected='请先安装')
-    check(not root.exists(),'缺宿主时不应写入')
-    if len(sys.argv)>2:installer.append(P(sys.argv[2]).resolve())
-    tgz=base/'product.tar.gz'
-    original=tgz.read_bytes()
-    tgz.write_bytes(original+b'bad')
-    run(installer,home,ok=False,expected="校验值不符")
-    check(not root.exists(),"损坏安装包改变了目标目录")
-    tgz.write_bytes(original)
-    run(installer,home,expected="安装成功")
-    check(not (root/'app/yunfan.env').exists(),"不应附带凭证")
+    with tarfile.open(f,'r:xz') as tg:
+        for x in tg:
+            check(x.isfile() and x.name.startswith(name+'/') and not x.name.endswith(('.zip','.command','.exe')),x.name)
+            scan(tg.extractfile(x).read(),x.name)
+    run(['/usr/bin/tar','-xf',f],home)
+    root=home/name
+    cli=root/'yunfan'
     meta=json.loads((root/'manifest.json').read_text())
-    check(meta['commit']==TAGS[v] and sha(root/'manifest.json')==sha(base/'manifest.json'),"来源清单不一致")
-    for key,value in meta["sha256"].items():
-        check(sha(root/key)==value,key)
-    host=root/'app/.runtime/DeepSeek Harness.app'
-    check(host.is_symlink() and host.is_dir() and root not in host.resolve().parents,"必须使用已安装的外部宿主")
-    if len(sys.argv)>2:check(host.resolve()==P(sys.argv[2]).resolve(),"选用的宿主错误")
-    check(all(not p.is_symlink() or p==host or root in p.resolve().parents for p in root.rglob("*")),"出现额外外部符号链接")
-    check(not any(x.name=="runtime.zip" for x in root.rglob("*")) and not meta["sharedHost"]["included"],"存在内置运行时")
-    run([root/'启动云帆Work.command','--version'],home,expected=v)
-    run([root/'启动云帆Work.command'],home,ok=False,expected="配置课堂账号")
-    run([root/'本机检查.command'],home,expected="本机检查通过")
+    check(meta['commit']==TAGS[v] and not meta['sharedHost']['included'],"来源清单不一致")
+    for key,value in meta["sha256"].items():check(sha(root/key)==value,key)
+    check(not (root/'app/yunfan.env').exists() and not list(root.rglob('*.app')),'包含个人配置或宿主')
+    run([cli,'--version'],home,expected=v)
+    run([cli,'--help'],home,expected='configure')
+    run([cli,'bad-input'],home,ok=False,expected='未知命令')
+    run(['/usr/bin/env','YUNFAN_HARNESS_APP='+str(home/'不存在.app'),cli,'check'],home,ok=False,expected='请先安装')
+    run([cli],home,ok=False,expected='./yunfan configure')
+    run([cli,'configure'],home,ok=False,expected='交互式终端')
+    plugin=root/'app/plugins/yunfan-brand/client.js'
+    original=plugin.read_bytes()
+    plugin.write_bytes(original+b'bad')
+    run([cli,'check'],home,ok=False,expected='校验值不符')
+    plugin.write_bytes(original)
+    run([cli,'check'],home,expected='本机检查通过')
     cfg=root/'app/yunfan.env'
-    py=root/'app/.runtime/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/python/bin/python3'
+    py=host/'Contents/Resources/runtime/primary-runtime/dependencies/python/bin/python3'
     harness="""import runpy,sys
 from unittest.mock import patch
 m=runpy.run_path('run.py')
@@ -61,12 +51,12 @@ assert len(m['load']())==3
     run([py,'-I','-B','-c',harness],home,root,expected="配置已保存")
     check((cfg.stat().st_mode&0o777)==0o600,"配置文件权限不正确")
     before=sha(cfg)
-    run(installer,home,ok=False,expected="未覆盖")
+    run([cli,"check"],home,expected="本机检查通过")
     check(sha(cfg)==before,"原配置丢失")
     cfg.chmod(0o644)
-    run([root/'启动云帆Work.command'],home,ok=False,expected="权限异常")
+    run([cli],home,ok=False,expected="权限异常")
     cfg.chmod(0o600)
-    print(v,"安装、清单、损坏包拦截、配置隔离、重复安装通过",flush=True)
+    print(v,"解压、文件校验、CLI、配置隔离及重复检查通过",flush=True)
     return root,digest
 
 def export(ref,sub,where):
@@ -87,7 +77,10 @@ def regression(v,root,node):
         sub='课程资料/原始附件/Yunfan-Work-1.0/'
         export("22db6d696a0476c7cf2b2e8702779538d88c58fc","云帆Work-1.0/"+sub,app/sub)
         (app/"scripts/account.py").write_bytes(git("show",ref+":scripts/account.py"))
-        py=root/'app/.runtime/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/python/bin/python3'
+        # 原标签的 office.test.mjs 约定了运行时路径，仅给测试样例建立链接。
+        (app/'.runtime').mkdir()
+        (app/'.runtime/DeepSeek Harness.app').symlink_to(host)
+        py=host/'Contents/Resources/runtime/primary-runtime/dependencies/python/bin/python3'
         out=run([py,'-B','-m','unittest','discover','-s','tests'],home,app,expected="OK")
         print(v,re.search(r'Ran \d+ tests?',out)[0],"Python",flush=True)
     if v=='2.1':
@@ -104,12 +97,13 @@ if __name__=='__main__':
     os.umask(0o077)
     out=P(sys.argv[1]).resolve()
     node=shutil.which("node")
+    host=P(sys.argv[2]).resolve() if len(sys.argv)>2 else P('/Applications/DeepSeek Harness.app')
     results={}
     for v in TAGS:
         home=P(tempfile.mkdtemp(prefix='空白 HOME '+v+'-',dir=out))
         print(v,home.name,flush=True)
         root,digest=assert_archive(v,out,home)
         count=regression(v,root,node)
-        results[v]=dict(folder=str(root),sha256=digest,node=count,host=str((root/'app/.runtime/DeepSeek Harness.app').resolve()))
+        results[v]=dict(folder=str(root),sha256=digest,node=count,host=str(host))
         check(len({r["host"] for r in results.values()})==1,'必须复用同一个宿主')
         (out/'local-tests.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))

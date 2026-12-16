@@ -1,25 +1,28 @@
-# 云帆 Work @VERSION@ · macOS 独立安装版
+# 云帆 Work @VERSION@ · 命令行启动
 
-每个版本单独安装，日常使用浏览器工作台。各版本共用本机的 **DeepSeek Harness**。本包不包含、下载、复制或升级宿主，也不要求安装其他云帆版本。
+适用于 Apple 芯片 Mac。需要 macOS 13 或更高版本，且已安装 DeepSeek Harness 0.3.0-rc.1 或 0.3.0-rc.2。各版本共用同一份宿主，包内不含宿主，不会下载或升级它。无需其他云帆版本、系统 Python 或 Node.js。
 
-## 先准备一次
+## 启动
 
-- Apple 芯片 Mac。运行环境最低要求 macOS 13，实测平台见 Release 说明。
-- 需要 DeepSeek Harness **0.3.0-rc.1 或 0.3.0-rc.2** 的桌面应用，请提前自行安装。已有兼容版本可直接安装云帆。其他版本未验证，安装器会提示停止。
-- 安装器依次检查 `~/Applications/DeepSeek Harness.app` 和 `/Applications/DeepSeek Harness.app`。如需指定其他位置，可在终端中拖入「安装云帆Work.command」，输入空格，再拖入已安装的 `DeepSeek Harness.app`，回车。安装时校验应用版本和签名。安装后请保留该应用的路径。若移动了共享宿主，请将其恢复到原位置。
+在终端进入下载目录。先校验再解压，请把程序放到本人可写的独立目录，不要覆盖旧目录。
 
-## 安装与启动
+```sh
+shasum -a 256 -c Yunfan-Work-@VERSION@-macOS-arm64.tar.xz.sha256
+tar -xf Yunfan-Work-@VERSION@-macOS-arm64.tar.xz
+cd Yunfan-Work-@VERSION@-macOS-arm64
+./yunfan check
+./yunfan configure
+./yunfan
+```
 
-1. 下载同名 ZIP 和 .sha256。可在终端进入下载目录后运行 `shasum -a 256 -c Yunfan-Work-@VERSION@-macOS-arm64.zip.sha256` 核对安装包。请仅使用本仓库发布的文件。
-2. 解压 ZIP，双击「安装云帆Work.command」。工作台将安装到 `~/Applications/云帆 Work @VERSION@/`，并运行离线检查。外层安装脚本未经 Apple 开发者签名或公证。请核对来源与校验值，按系统提示操作，不要关闭系统安全功能。
-3. 在安装目录双击「配置课堂账号.command」，按提示输入本人的课堂 OA、知识库和 AIHubMix 模型 Key。输入时不显示内容。配置保存在本版 app/yunfan.env，权限仅限本人。此步骤不会联网验证密钥。不要公开已使用的安装目录。
-4. 双击「启动云帆Work.command」，使用自动打开的浏览器页面。首次如见宿主预览说明，阅读后点「继续」。默认端口 @PORT@，占用时另选空闲端口。请保留终端，退出按 Control+C。
-5. 双击「本机检查.command」可离线检查配置和插件。会话保存在本版 app/home，文件放在本版办公区。检查通过不代表线上服务一定可用。
+配置时输入本人课堂 OA、知识库、AIHubMix 的三项密钥。输入时不回显。已有配置就只需运行 `./yunfan`。启动后使用自动打开的浏览器，默认端口 @PORT@，遇到占用自动选择空闲端口。首次如见宿主预览说明，阅读后点「继续」。在终端按 Control+C 停止。
 
-## 使用和卸载
+`./yunfan --help` 查看命令，`./yunfan --version` 查看产品版本。检查命令只验证文件、宿主和插件，不验证线上账号。启动器依次检查个人和系统 Applications 目录里的 DeepSeek Harness.app。若宿主在其他位置，可先设置 `export YUNFAN_HARNESS_APP="/完整路径/DeepSeek Harness.app"`。脚本未经 Apple 签名或公证，请核对来源并遵循系统安全提示。
 
-只用于虚构课堂数据。OA 和知识库通过明文 HTTP 连接，不要提交真实企业资料。线上功能需要课堂服务和个人账号，发送消息会消耗模型额度。同一账号的单据跨版本可见，提交或撤回前请核对本人授权。离线检查不办理业务。
+## 数据和边界
 
-退出后备份需要的会话与办公文件。同版安装不会覆盖已有目录。将旧目录完整移出后重新安装，或将本版目录移至废纸篓卸载。请保留其他版本共用的 DeepSeek Harness。卸载不会撤销线上业务。
+本版配置保存在 app/yunfan.env，仅限本人读取。会话位于 app/home，生成物在办公区。请勿转发已用过的目录。退出并备份数据后即可删除整个解压目录，无需删除共享宿主。请保留其他版本的目录。
 
-产品取自 Git 标签 v@VERSION@，提交 `@COMMIT@`。发行包使用独立启动和配置入口，保留标签中的业务插件、角色与技能。含 WeKnora 连接插件 0.1.0，许可及来源见安装目录的 WeKnora-LICENSE.txt 和 manifest.json。
+仅用于课堂虚构数据。OA 和知识库使用明文 HTTP，请勿输入真实企业资料。联网业务依赖有效账号与课堂服务，发送消息会消耗模型额度。同一账号的在线单据跨版本可见，提交或撤回前请核对本人授权。
+
+源标签为 v@VERSION@，提交为 `@COMMIT@`。包含原业务插件、技能、角色、独立命令行入口和 WeKnora 连接插件 0.1.0。组件清单及许可见 manifest.json 和 WeKnora-LICENSE.txt。

@@ -1,20 +1,12 @@
 """从冻结标签导出产品。只有显式允许的文件会进入发行包。"""
 from pathlib import Path as P
-import hashlib, io, json, os, re, stat, subprocess, sys, tarfile, zipfile
+import hashlib, io, json, os, re, subprocess, sys, tarfile
 HERE = P(__file__).resolve().parent
 TAGS = {"1.0":"3fb1a63470364ee4ed5bb5632f651c2b6d7974db",
         "2.0":"e5a862a2f6ee6b8858156709f2f475d45622f8cd",
         "2.1":"4ebabea08293892d619a0e0f35c9595be5037c43"}
 KB = "3c91233ab69944128c1cf0d3ed2c16ef77fbf33d397fafd5e1e3734037b687fe"
 NPM = "https://registry.npmjs.org/@wxg-prc-cpg/dsh-weknora/-/dsh-weknora-0.1.0.tgz"
-WRAPPER = '''#!/bin/zsh
-set -eu
-umask 077
-cd "${0:A:h}"
-python="$PWD/app/.runtime/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/python/bin/python3"
-[[ -x "$python" ]] || { echo "未找到已关联的 DeepSeek Harness，请恢复宿主或查看安装说明。" >&2; exit 1; }
-exec "$python" -I -B "$PWD/run.py" @MODE@ "$@"
-'''
 def check(test, reason):
     if not test: raise SystemExit(reason)
 def git(*args):
@@ -50,34 +42,26 @@ def product(v,out):
     files["WeKnora-LICENSE.txt"]=lic.replace("Copyright (c) 2026 DeepSeek","@wxg-prc-cpg/dsh-weknora 0.1.0 · WeKnora contributors").encode()
     files["VERSION"]=(v+"\n").encode()
     files["run.py"]=(HERE/"run.py").read_bytes()
-    for name,mode in [("启动云帆Work",""),("配置课堂账号","--configure"),("本机检查","--check")]:
-        files[name+".command"]=WRAPPER.replace("@MODE@",mode).encode()
-    files["安装说明.md"]=(HERE/"guide.md").read_text().replace("@VERSION@",v).replace("@COMMIT@",commit).replace("@PORT@",{"1.0":"3090","2.0":"3091","2.1":"3092"}[v]).encode()
-    meta=dict(version=v,tag="v"+v,commit=commit,platform="macOS-arm64",flavor="web",
+    files["yunfan"]=(HERE/"yunfan").read_bytes()
+    files["README.md"]=(HERE/"guide.md").read_text().replace("@VERSION@",v).replace("@COMMIT@",commit).replace("@PORT@",{"1.0":"3090","2.0":"3091","2.1":"3092"}[v]).encode()
+    meta=dict(version=v,tag="v"+v,commit=commit,platform="macOS-arm64",flavor="cli-web",
               sharedHost=dict(name="DeepSeek Harness",supported=["0.3.0-rc.1","0.3.0-rc.2"],included=False),plugin=dict(version="0.1.0",url=NPM,sha256=KB),
               sha256={n:hashlib.sha256(b).hexdigest() for n,b in files.items()})
     files["manifest.json"]=(json.dumps(meta,indent=2,ensure_ascii=False)+"\n").encode()
-    target=out/("product-"+v+".tar.gz")
-    import gzip
-    with target.open("wb") as f, gzip.GzipFile(fileobj=f,filename="",mode="wb",mtime=0) as gz, tarfile.open(fileobj=gz,mode="w") as tg:
+    return files
+def build(v,out):
+    files=product(v,out)
+    prefix=f"Yunfan-Work-{v}-macOS-arm64"
+    archive=out/(prefix+".tar.xz")
+    epoch=int(git("show","-s","--format=%ct",TAGS[v]))
+    with tarfile.open(archive,"w:xz",format=tarfile.PAX_FORMAT,preset=6) as tg:
         for name,data in sorted(files.items()):
             scan(data,name)
-            entry=tarfile.TarInfo(name)
+            entry=tarfile.TarInfo(prefix+"/"+name)
             entry.size=len(data)
-            entry.mode=0o700 if name.endswith(".command") else 0o600
+            entry.mode=0o755 if name=="yunfan" else 0o644
+            entry.mtime=epoch
             tg.addfile(entry,io.BytesIO(data))
-    return target,files
-def build(v,out):
-    product_tgz,files=product(v,out)
-    script=(HERE/"install.command").read_text().replace("@VERSION@",v).replace("@PRODUCT_SHA@",sha(product_tgz))
-    prefix=f"Yunfan-Work-{v}-macOS-arm64"
-    archive=out/(prefix+".zip")
-    with zipfile.ZipFile(archive,"w",zipfile.ZIP_STORED) as z:
-        for name,data in [("安装云帆Work.command",script.encode()),("安装说明.md",files["安装说明.md"]),("manifest.json",files["manifest.json"]),("product.tar.gz",product_tgz.read_bytes())]:
-            zi=zipfile.ZipInfo(prefix+"/"+name)
-            zi.external_attr=(stat.S_IFREG|(0o755 if name.endswith(".command") else 0o644))<<16
-            z.writestr(zi,data)
-
     digest=sha(archive)
     (out/(archive.name+".sha256")).write_text(digest+"  "+archive.name+"\n")
     print(v,len(files),"files",archive.stat().st_size,"bytes",digest,flush=True)
