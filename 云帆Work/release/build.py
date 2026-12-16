@@ -5,15 +5,14 @@ HERE = P(__file__).resolve().parent
 TAGS = {"1.0":"3fb1a63470364ee4ed5bb5632f651c2b6d7974db",
         "2.0":"e5a862a2f6ee6b8858156709f2f475d45622f8cd",
         "2.1":"4ebabea08293892d619a0e0f35c9595be5037c43"}
-DSH = "e60cc97c9bf6499ac630c98e50a96b4440e9fa6096dbf36e4198a34376d2cd43"
 KB = "3c91233ab69944128c1cf0d3ed2c16ef77fbf33d397fafd5e1e3734037b687fe"
-LINK = "https://download.deepseek.com/dsh-desk/bin/mac-arm64/stable/deepseek-harness-0.3.0-rc.1-mac-arm64.zip"
 NPM = "https://registry.npmjs.org/@wxg-prc-cpg/dsh-weknora/-/dsh-weknora-0.1.0.tgz"
 WRAPPER = '''#!/bin/zsh
 set -eu
 umask 077
 cd "${0:A:h}"
 python="$PWD/app/.runtime/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/python/bin/python3"
+[[ -x "$python" ]] || { echo "未找到已关联的 DeepSeek Harness，请恢复宿主或查看安装说明。" >&2; exit 1; }
 exec "$python" -I -B "$PWD/run.py" @MODE@ "$@"
 '''
 def check(test, reason):
@@ -48,7 +47,6 @@ def product(v,out):
             if rel.startswith("dist/") and rel.endswith(".js") or rel in ("package.json","cordis.patch.yml","LICENSE"):
                 files["app/plugins/weknora/"+rel]=tg.extractfile(obj).read()
     lic=git("show","v2.0:THIRD_PARTY_LICENSE.txt").decode()
-    files["DeepSeek-LICENSE.txt"]=lic.encode()
     files["WeKnora-LICENSE.txt"]=lic.replace("Copyright (c) 2026 DeepSeek","@wxg-prc-cpg/dsh-weknora 0.1.0 · WeKnora contributors").encode()
     files["VERSION"]=(v+"\n").encode()
     files["run.py"]=(HERE/"run.py").read_bytes()
@@ -56,11 +54,12 @@ def product(v,out):
         files[name+".command"]=WRAPPER.replace("@MODE@",mode).encode()
     files["安装说明.md"]=(HERE/"guide.md").read_text().replace("@VERSION@",v).replace("@COMMIT@",commit).replace("@PORT@",{"1.0":"3090","2.0":"3091","2.1":"3092"}[v]).encode()
     meta=dict(version=v,tag="v"+v,commit=commit,platform="macOS-arm64",flavor="web",
-              runtime=dict(version="0.3.0-rc.1",url=LINK,sha256=DSH),plugin=dict(version="0.1.0",url=NPM,sha256=KB),
+              sharedHost=dict(name="DeepSeek Harness",supported=["0.3.0-rc.1","0.3.0-rc.2"],included=False),plugin=dict(version="0.1.0",url=NPM,sha256=KB),
               sha256={n:hashlib.sha256(b).hexdigest() for n,b in files.items()})
     files["manifest.json"]=(json.dumps(meta,indent=2,ensure_ascii=False)+"\n").encode()
     target=out/("product-"+v+".tar.gz")
-    with tarfile.open(target,"w:gz") as tg:
+    import gzip
+    with target.open("wb") as f, gzip.GzipFile(fileobj=f,filename="",mode="wb",mtime=0) as gz, tarfile.open(fileobj=gz,mode="w") as tg:
         for name,data in sorted(files.items()):
             scan(data,name)
             entry=tarfile.TarInfo(name)
@@ -70,7 +69,7 @@ def product(v,out):
     return target,files
 def build(v,out):
     product_tgz,files=product(v,out)
-    script=(HERE/"install.command").read_text().replace("@VERSION@",v).replace("@RUNTIME_SHA@",DSH).replace("@PRODUCT_SHA@",sha(product_tgz))
+    script=(HERE/"install.command").read_text().replace("@VERSION@",v).replace("@PRODUCT_SHA@",sha(product_tgz))
     prefix=f"Yunfan-Work-{v}-macOS-arm64"
     archive=out/(prefix+".zip")
     with zipfile.ZipFile(archive,"w",zipfile.ZIP_STORED) as z:
@@ -78,12 +77,12 @@ def build(v,out):
             zi=zipfile.ZipInfo(prefix+"/"+name)
             zi.external_attr=(stat.S_IFREG|(0o755 if name.endswith(".command") else 0o644))<<16
             z.writestr(zi,data)
-        z.write(out/"verified-runtime.zip",prefix+"/runtime.zip")
+
     digest=sha(archive)
     (out/(archive.name+".sha256")).write_text(digest+"  "+archive.name+"\n")
     print(v,len(files),"files",archive.stat().st_size,"bytes",digest,flush=True)
 if __name__=="__main__":
     os.umask(0o077)
     out=P(sys.argv[1]).resolve()
-    check(sha(out/"verified-runtime.zip")==DSH and sha(out/"weknora.tgz")==KB, "下载内容与锁定哈希不一致")
+    check(sha(out/"weknora.tgz")==KB, "下载内容与锁定哈希不一致")
     for v in sys.argv[2:] or TAGS: build(v,out)

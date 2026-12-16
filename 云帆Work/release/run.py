@@ -78,8 +78,8 @@ def command(keys, check=False, no_open=False):
                PATH=str(PYTHON.parent)+":/usr/bin:/bin:/usr/sbin:/sbin", PYTHONDONTWRITEBYTECODE="1",
                YF_PYTHON=str(PYTHON), YF_WORK=str(WORK), YUNFAN_OFFICE=str(WORK),
                DSH_PERMISSION_MODE="workspace-write", NO_PROXY="localhost,127.0.0.1,"+HOST)
-    if subprocess.check_output([CLI,"--version"], cwd=WORK, env=env, text=True).strip() != "0.3.0-rc.1":
-        raise SystemExit("运行环境版本不匹配。")
+    if subprocess.check_output([CLI,"--version"], cwd=WORK, env=env, text=True).strip() not in {"0.3.0-rc.1", "0.3.0-rc.2"}:
+        raise SystemExit("需要 DeepSeek Harness 0.3.0-rc.1 或 rc.2，请查看安装说明。")
     args = [CLI,"--profile","yunfan"]
     if check:
         r = subprocess.run(args+["--dump-config"], cwd=WORK, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
