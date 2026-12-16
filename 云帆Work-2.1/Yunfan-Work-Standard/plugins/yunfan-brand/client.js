@@ -560,7 +560,7 @@ body:has(.yf-connectors) .yf-rail .yf-plug{background:var(--yf-solid);color:var(
     const newTask = () => document.querySelector('[data-slot="sidebar.session.action"] button[class*="_newSession"]')?.click();
     function Header() {
       return el("div", { className: "yf-bar" },
-        el("strong", null, "云帆 Work"), el("span", null, "2.0 优化版"),
+        el("strong", null, "云帆 Work"), el("span", null, "2.1"),
         el("div", { className: "yf-actions" },
           el("button", { type: "button", onClick: () => goNav("我的单据") }, icon(I.doc, 15), "我的单据"),
           el("button", { type: "button", onClick: newTask }, icon(I.plus, 16), "新建任务")));
@@ -1310,7 +1310,7 @@ body:has(.yf-connectors) .yf-rail .yf-plug{background:var(--yf-solid);color:var(
       root.querySelectorAll('[data-approval-scroll] [class*="_headline"]').forEach(n => {
         n.classList.toggle("yf-check", n.textContent.startsWith("云帆 OA · "));
       });
-      if (document.title !== "云帆 Work · 2.0 优化版") document.title = "云帆 Work · 2.0 优化版";
+      if (document.title !== "云帆 Work · 2.1") document.title = "云帆 Work · 2.1";
     }
     let observer = null;
     function startRetext() {
