@@ -1,11 +1,11 @@
-# 云帆 Work · 第二阶段标准版
+# 云帆 Work · 2.0 优化版
 
 课堂模拟公司专用。支持 macOS，配套安装在「应用程序」的 DeepSeek Harness 0.3.0-rc.1。请解压到自己的本地文件夹，保留完整目录。程序会在这里保存自己的配置和会话。
 
 ## 第一次打开
 
-1. 将第一阶段你自己的 `yunfan.env` 复制到与 `Start.command` 同一层。也可以先双击 `Start.command`，在生成的配置里填好模型、本人 OA 和知识库三项 Key，保存为纯文本。每行一个变量，等号两侧不加空格。
-2. 双击 `Start.command`。首次启动从 npm 下载并校验 WeKnora 0.1.0，需要联网。若使用浏览器版，双击 `Start-Web.command`，本地端口为 3091。两个入口选一个使用，退出后再切换。浏览器版使用期间请保留终端窗口。
+1. 在 DeepSeek Harness 中配置 AIHubMix。优化版从本机 `~/.dsh/.credentials.yaml` 的 `refs.AIHUBMIX_API_KEY` 读取模型凭据，读取失败会停止启动。OA 和知识库沿用同级 2.0 课堂版的 `Yunfan-Work-Standard/yunfan.env`，请保留两个版本的相对位置。
+2. 双击上一级的 `启动云帆Work-2.0优化版.command` 可打开网页版，端口为 3092。也可以用本目录的 `Start.command` 打开桌面版。两个入口选一个使用，退出后再切换。浏览器版使用期间请保留终端窗口。
 3. 点击左侧插头「连接器」。云帆 OA 和公司知识库应点亮，检查姓名和部门。若暂未就绪，等服务启动后点「重新检测」。认证失败时核对对应 Key，退出后重新启动。灰色系统未接入。模型凭据在首次发消息时验证。
 4. 从「新建任务」开始。选择一个专用工作区，生成的文件放在该工作区的「云帆Work产出」。不要选标准包所在目录。点击快捷入口只会填入草稿，核对后再发送。
 
@@ -30,12 +30,12 @@
 
 ### 接入核对
 
-| 用途 | yunfan.env 配置 | 到哪里检查 |
+| 用途 | 配置来源 | 到哪里检查 |
 |---|---|---|
 | OA | YUNFAN_OA_URL 和本人的 YUNFAN_OA_KEY | 地址以 /mcp 结尾，使用 Streamable HTTP，服务名为 yunfan_oa，由宿主添加 Bearer 鉴权 |
 | 知识库 | YUNFAN_KB_URL 和只读 YUNFAN_KB_KEY | 配置 WeKnora 根地址，插件用 X-API-Key，按有权限的库检索，resourceUrls 使用 handle |
-| 模型 | AIHUBMIX_API_KEY | 只用于模型服务，不能替代 OA 或知识库的凭证 |
+| 模型 | DeepSeek Harness 的 AIHUBMIX_API_KEY | 修改后重启云帆。OA 和知识库凭据各自独立 |
 
-配置保存在 Start.command 同目录。桌面版使用 home/profiles/desktop，网页版使用 home/profiles/yunfan。两套配置已配好，修改后请完整退出再打开。验证可问“我在深圳出差，每晚能报多少住宿费？请核对我的职级并引用制度”。应有本人身份和制度检索记录。询问和起草不会自动提交。
+桌面版使用 home/profiles/desktop，网页版使用 home/profiles/yunfan。两套配置已配好，修改后请完整退出再打开。验证可问“我在深圳出差，每晚能报多少住宿费？请核对我的职级并引用制度”。应有本人身份和制度检索记录。询问和起草不会自动提交。
 
 行程中可以办出差申请、查审批进度、做预算和行程文件。实时票价、交通和住宿预订、消息发送、财务付款均未接入。查到同程申请时先核实是否沿用。在审不等于已经通过。
