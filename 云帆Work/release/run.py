@@ -1,10 +1,10 @@
 """独立安装版启动器。仅写入本版的应用目录与办公区。"""
 from pathlib import Path
-import argparse, getpass, os, re, socket, subprocess, sys, tempfile
+import argparse, getpass, hashlib, json, os, re, socket, subprocess, sys, tempfile
 
 ROOT = Path(__file__).resolve().parent
 APP = ROOT / "app"
-RUNTIME = APP / ".runtime/DeepSeek Harness.app/Contents/Resources/runtime"
+RUNTIME = Path(os.environ["YUNFAN_HARNESS_APP"]) / "Contents/Resources/runtime"
 CLI = RUNTIME / "cli/bin/dsh"
 PYTHON = RUNTIME / "primary-runtime/dependencies/python/bin/python3"
 WORK = ROOT / "办公区"
@@ -18,12 +18,12 @@ URLS = {"YUNFAN_OA_URL": f"http://{HOST}:8001/mcp", "YUNFAN_KB_URL": f"http://{H
 def validate(cfg):
     for k, name in KEYS.items():
         if not re.fullmatch(r"[A-Za-z0-9_./+=:@~-]{6,512}", cfg.get(k, "")):
-            raise SystemExit(f"{name} Key 缺失或格式不正确。请重新运行「配置课堂账号」。")
+            raise SystemExit(f"{name} Key 缺失或格式不正确。请重新运行 ./yunfan configure。")
     return {k: cfg[k] for k in KEYS}
 
 def configure():
     if not sys.stdin.isatty():
-        raise SystemExit("请在终端里打开配置入口。")
+        raise SystemExit("请使用交互式终端运行 ./yunfan configure。")
     if CONFIG.is_symlink():
         raise SystemExit("账号文件不能是符号链接。")
     print("仅用于课堂模拟。OA 和知识库使用明文 HTTP。请勿输入真实企业凭证。")
@@ -36,13 +36,13 @@ def configure():
         for k,v in cfg.items():
             f.write(f"{k}={v}\n")
     os.replace(f.name, CONFIG)
-    print("配置已保存，尚未联网验证。请双击「启动云帆Work」。")
+    print("配置已保存，尚未联网验证。运行 ./yunfan 启动。")
 
 def load():
     if CONFIG.is_symlink() or not CONFIG.is_file():
-        raise SystemExit("请先双击「配置课堂账号.command」，填入本人的三项课堂密钥。")
+        raise SystemExit("请先运行 ./yunfan configure，填入本人的三项课堂密钥。")
     if CONFIG.stat().st_uid != os.getuid() or CONFIG.stat().st_mode & 0o077:
-        raise SystemExit("配置权限异常，请重新运行「配置课堂账号」。")
+        raise SystemExit("配置权限异常，请重新运行 ./yunfan configure。")
     fields = {}
     for line in CONFIG.read_text().splitlines():
         k, _, v = line.partition("=")
@@ -79,7 +79,7 @@ def command(keys, check=False, no_open=False):
                YF_PYTHON=str(PYTHON), YF_WORK=str(WORK), YUNFAN_OFFICE=str(WORK),
                DSH_PERMISSION_MODE="workspace-write", NO_PROXY="localhost,127.0.0.1,"+HOST)
     if subprocess.check_output([CLI,"--version"], cwd=WORK, env=env, text=True).strip() not in {"0.3.0-rc.1", "0.3.0-rc.2"}:
-        raise SystemExit("需要 DeepSeek Harness 0.3.0-rc.1 或 rc.2，请查看安装说明。")
+        raise SystemExit("需要 DeepSeek Harness 0.3.0-rc.1 或 rc.2，请查看 README.md。")
     args = [CLI,"--profile","yunfan"]
     if check:
         r = subprocess.run(args+["--dump-config"], cwd=WORK, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -102,7 +102,14 @@ def command(keys, check=False, no_open=False):
             if proc.poll() is None: proc.terminate()
             return
         if code:
-            raise SystemExit("工作台已退出，请运行本机检查并核对配置。")
+            raise SystemExit("工作台已退出，请运行 ./yunfan check并核对配置。")
+
+def integrity():
+    manifest = json.loads((ROOT / "manifest.json").read_text())
+    for name, expected in manifest["sha256"].items():
+        file = ROOT / name
+        if ROOT not in file.resolve().parents or not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != expected:
+            raise SystemExit(f"文件校验值不符，请重新解压到空目录。{name}")
 
 def main():
     os.umask(0o077)
@@ -113,7 +120,9 @@ def main():
     opt = parser.parse_args()
     if opt.version: print(VERSION)
     elif opt.configure: configure()
-    elif opt.check: command({k:"offline" for k in KEYS}, check=True)
+    elif opt.check:
+        integrity()
+        command({k:"offline" for k in KEYS}, check=True)
     else: command(load(),no_open=opt.no_open)
 
 if __name__ == "__main__":
