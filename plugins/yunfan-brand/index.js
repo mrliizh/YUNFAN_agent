@@ -5,6 +5,7 @@
 //   GET /api/yunfan/kb/chunks?id= 某篇文档切成了哪些片
 //   GET /api/yunfan/skills        已装的技能（$DSH_HOME/skills/*/SKILL.md）
 //   GET /api/yunfan/config        OA / 知识库网页地址
+import {identified} from '../yunfan-write-guard/read-policy.js'
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
@@ -67,11 +68,16 @@ async function probe(ctx, id) {
 export function routes(ctx) {
 
   const r = (path, fn) => ({ path, methods: ['GET'], requestBody: 'buffered', fetch: async (req) => { try { return await fn(req) } catch { return json(200, { ok: false, error: '服务暂不可用' }) } } })
+  async function authenticated(){
+    const me=await oa('/api/v1/whoami')
+    return me.ok && identified(me.body)
+  }
   return [
     r('/api/yunfan/connectors', async () => json(200, { ok:true, connectors:await Promise.all(['oa','kb'].map(id => probe(ctx,id))) })),
     r('/api/yunfan/application', async req => {
       const no = new URL(req.url,'http://localhost').searchParams.get('no') || ''
       if (!/^[A-Z]{2}-[0-9]{8}-[0-9]{3,}$/.test(no)) return json(400,{ok:false})
+      if(!await authenticated())return json(200,{ok:false})
       const x = await oa('/api/v1/applications/' + no)
       if (!x.ok || x.body.application_no !== no || !x.body.status) return json(200,{ok:false})
       return json(200,{ok:true, application:x.body})
@@ -87,6 +93,7 @@ export function routes(ctx) {
       return json(200, x.ok && x.body.工号 ? {ok:true,me:x.body} : {ok:false})
     }),
     r('/api/yunfan/applications', async () => {
+      if(!await authenticated())return json(200,{ok:false,items:[]})
       const x=await oa('/api/v1/applications')
       const ok=x.ok && Array.isArray(x.body.applications) && x.body.applications.every(a=>typeof a?.application_no==='string' && !!a.application_no && typeof a.status==='string' && !!a.status)
       return json(200,{ok,items:ok ? x.body.applications : []})
