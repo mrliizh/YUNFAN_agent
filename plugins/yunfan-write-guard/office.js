@@ -41,8 +41,14 @@ function compare(rows) {
   return { 单位:'元', 部门数:departments.length, 实际合计:actual/100, 预算合计:budget/100,
     净差额:(actual-budget)/100, 超支部门数:over.length, 超支额合计:sum(over), 前三名:top, 前三名超支合计:sum(top), 部门明细:departments }
 }
-export function calculate({ rows, lines, start_date, end_date, deadline_days }, now) {
+export function calculate({ rows, lines, quote, start_date, end_date, deadline_days }, now) {
   const result = { ...calendar(now) }
+  if (quote != null) {
+    const price = cents(quote.list_price), rate = cents(quote.discount)
+    if (price === 0 || rate === 0 || rate > 1000) throw Error('请核对原价和折扣，8.5 折填 8.5')
+    const scaled = integer(price * rate)
+    result.报价 = { 原价:quote.list_price, 折扣:quote.discount, 成交价:Math.round(scaled / 1000) / 100 }
+  }
   if (start_date != null || end_date != null || deadline_days != null) {
     const start = date(start_date), end = date(end_date)
     const nights = integer((end-start)/DAY)
@@ -70,8 +76,11 @@ export function calculate({ rows, lines, start_date, end_date, deadline_days }, 
 const day = { type: 'string', description: 'YYYY-MM-DD，按上海时间' }
 export const officeTool = {
   name: 'yunfan_check', host: 'independent', isConcurrencySafe: () => true,
-  description: '只读。空参数查今天和上、本、下周各日日期。可传起止日算天数、晚数和距今时间，deadline_days 取现行报销期限。lines 按元逐行精确计算单价×数量和总额，已是总额时数量填 1。可传 query_expense_stats 的完整 rows 计算部门超支排名、前三名合计与净差额。不会核准或提交单据。',
+  description: '只读。空参数查今天和上、本、下周各日日期。可传起止日算天数、晚数和距今时间，deadline_days 取现行报销期限。lines 计算同一业务单价×数量和总额，已是总额时数量填 1。独立业务分开核算。折扣成交价用 quote，8.5 折传 discount=8.5，不把原价和优惠券一起相加。可传 query_expense_stats 的完整 rows 计算部门超支排名、前三名合计与净差额。不会核准或提交单据。',
   parameters: { type:'object', additionalProperties:false, properties:{
+    quote:{type:'object',additionalProperties:false,required:['list_price','discount'],properties:{
+      list_price:{type:'number',minimum:0.01},discount:{type:'number',minimum:0.01,maximum:10}
+    }},
     rows:{type:'array',items:{type:'object',required:['部门','合计','预算'],properties:{
       部门:{type:'string'},合计:{type:'number'},预算:{type:'number'},超支额:{type:'number'}
     }}},

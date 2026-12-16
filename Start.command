@@ -5,7 +5,14 @@ umask 077
 cd "$(dirname "$0")"
 ROOT="$PWD"
 export DSH_HOME="$ROOT/home"
-APP="/Applications/DeepSeek Harness.app/Contents"
+APP="$ROOT/../.runtime/DeepSeek Harness.app/Contents"
+officebin="$APP/Resources/runtime/primary-runtime/dependencies/python/bin"
+if [ -x "$officebin/python3" ]; then
+  export PATH="$officebin:$PATH"
+  export PYTHONDONTWRITEBYTECODE=1
+fi
+export AGENTS_HOME="$DSH_HOME/agents"
+export DSH_PERMISSION_MODE=workspace-write
 DSH="$APP/Resources/runtime/cli/bin/dsh"
 fail() { echo "云帆 Work 启动失败。$1" >&2; exit 1; }
 [ -x "$DSH" ] && [ -x "$APP/MacOS/DeepSeek Harness" ] || fail '请将 DeepSeek Harness 桌面版安装到「应用程序」。'
@@ -54,16 +61,24 @@ for profile in desktop yunfan; do
   done
   ln -sfn "../../../../../plugins/weknora" "$modules/@wxg-prc-cpg/dsh-weknora"
 done
-workdir="${YUNFAN_WORKDIR:-$HOME/云帆Work工作区}"
+workdir="$ROOT/../办公区"
 mkdir -p "$workdir/云帆Work产出"
 cd "$workdir"
+export YUNFAN_OFFICE="$(pwd -P)"
 case "${1:-}" in
   --check)
     "$DSH" --profile yunfan --dump-config >/dev/null
-    echo '配置和插件加载成功。账号和服务状态请在连接器里检查。' ;;
+    for profile in desktop yunfan; do
+      base="$DSH_HOME/profiles/$profile"
+      [ -s "$base/cordis.patch.yml" ] || fail '缺少工作台配置。'
+      for mod in dsh-yunfan-brand dsh-yunfan-write-guard @wxg-prc-cpg/dsh-weknora; do
+        [ -r "$base/node_modules/$mod/package.json" ] || fail '插件目录不完整。'
+      done
+    done
+    echo '网页版配置解析通过，两个入口的插件路径均已核实。请在连接器里检查账号和服务。' ;;
   --web)
     shift
-    exec "$DSH" --profile yunfan --port "${YUNFAN_PORT:-3091}" "$@" ;;
-  "") exec "$APP/MacOS/DeepSeek Harness" --user-data-dir="$HOME/Library/Application Support/YunfanWorkStandard" ;;
+    exec "$DSH" --profile yunfan --host 127.0.0.1 --port "${YUNFAN_PORT:-3091}" "$@" ;;
+  "") exec "$APP/MacOS/DeepSeek Harness" --user-data-dir="$ROOT/../.runtime/desktop" ;;
   *) fail '未知启动选项。' ;;
 esac

@@ -22,8 +22,10 @@ async function getJson(url, headers) {
   const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 15000)
   try {
     const r = await fetch(url, { headers, signal: ctrl.signal })
-    const body = await r.json().catch(() => ({}))
-    return { ok: r.ok, status: r.status, body }
+    const body = await r.json().catch(() => null)
+    // 错误响应可能带有过期数据。只传递状态，不把其中的资料转交给页面。
+    const ok = !!(r.ok && body && typeof body === 'object' && !Array.isArray(body) && body.ok !== false && !body.error)
+    return { ok, status: r.status, body: ok ? body : {} }
   } finally { clearTimeout(t) }
 }
 const oa = (path) => getJson(oaBase() + path, { Authorization: 'Bearer ' + env('YUNFAN_OA_KEY') })
@@ -51,7 +53,8 @@ async function probe(ctx, id) {
   if (!env(prefix+'URL') || !env(prefix+'KEY')) return { id, state: 'off', hint: '尚未配置地址或密钥' }
   try {
     const x = await (isOA ? oa('/api/v1/whoami') : kb('/knowledge-bases'))
-    if (!x.ok) return {id, state:'error', hint: [401,403].includes(x.status) ? '认证失败，请核对访问密钥或权限' : '服务暂不可用，请稍后重试'}
+    if (!x.ok) return {id, state:'error', hint: [401,403].includes(x.status) ? '认证失败，请核对访问密钥或权限' :
+      x.status >= 200 && x.status < 300 ? '服务返回异常，请检查连接地址' : '服务暂不可用，请稍后重试'}
     const valid = isOA ? !!x.body?.工号 : Array.isArray(x.body?.data)
     if (!valid) return { id, state: 'error', hint: '服务返回异常，请检查连接地址' }
     const names = isOA ? ['whoami','list_forms','get_form_schema','list_my_applications','get_application','query_expense_stats','submit_application','withdraw_application'].map(n => 'mcp__yunfan_oa__'+n) :
@@ -70,16 +73,24 @@ export function routes(ctx) {
       const no = new URL(req.url,'http://localhost').searchParams.get('no') || ''
       if (!/^[A-Z]{2}-[0-9]{8}-[0-9]{3,}$/.test(no)) return json(400,{ok:false})
       const x = await oa('/api/v1/applications/' + no)
-      if (!x.ok || x.body.application_no !== no) return json(200,{ok:false})
+      if (!x.ok || x.body.application_no !== no || !x.body.status) return json(200,{ok:false})
       return json(200,{ok:true, application:x.body})
     }),
     r('/api/yunfan/forms', async () => {
       const x = await oa('/api/v1/forms')
-      return json(200,{ok:x.ok && Array.isArray(x.body.forms),forms:x.body.forms || []})
+      const ok=x.ok && Array.isArray(x.body.forms) && x.body.forms.every(f=>f?.form_code && f.name)
+      return json(200,{ok,forms:ok ? x.body.forms : []})
     }),
     r('/api/yunfan/config', async () => json(200, { ok: true, oaWeb: oaBase(), kbWeb: env('YUNFAN_KB_URL').replace(/\/api\/v1\/?$/, '') })),
-    r('/api/yunfan/me', async () => { const x = await oa('/api/v1/whoami'); return json(200, { ok: x.ok, me: x.body }) }),
-    r('/api/yunfan/applications', async () => { const x = await oa('/api/v1/applications'); return json(200, { ok: x.ok && Array.isArray(x.body?.applications), items: x.body?.applications ?? [] }) }),
+    r('/api/yunfan/me', async () => {
+      const x=await oa('/api/v1/whoami')
+      return json(200, x.ok && x.body.工号 ? {ok:true,me:x.body} : {ok:false})
+    }),
+    r('/api/yunfan/applications', async () => {
+      const x=await oa('/api/v1/applications')
+      const ok=x.ok && Array.isArray(x.body.applications) && x.body.applications.every(a=>typeof a?.application_no==='string' && !!a.application_no && typeof a.status==='string' && !!a.status)
+      return json(200,{ok,items:ok ? x.body.applications : []})
+    }),
     r('/api/yunfan/kb', async () => {
       const x = await kb('/knowledge-bases'); if (!x.ok || !Array.isArray(x.body?.data)) return json(200, { ok: false, status: x.status })
       const libs = await Promise.all((x.body.data ?? []).map(async (l) => {
@@ -95,13 +106,21 @@ export function routes(ctx) {
       const id = new URL(req.url, 'http://x').searchParams.get('id') ?? ''
       if (!/^[0-9a-f-]{20,}$/i.test(id)) return json(200, { ok: false, error: 'bad id' })
       const x = await kb(`/chunks/${id}?page=1&page_size=100`)
-      return json(200, { ok: x.ok, total: x.body?.total ?? 0, chunks: (x.body?.data ?? []).map((c) => ({ index: c.chunk_index, content: c.content, start: c.start_at, end: c.end_at })) })
+      if (!x.ok || !Array.isArray(x.body.data)) return json(200,{ok:false,total:0,chunks:[]})
+      return json(200, { ok: true, total: x.body.total ?? 0, chunks: x.body.data.map((c) => ({ index: c.chunk_index, content: c.content, start: c.start_at, end: c.end_at })) })
     }),
     r('/api/yunfan/skills', async () => json(200, { ok: true, skills: readSkills() })),
   ]
 }
 
-export function apply(ctx) {
+export const inject = ['workspaceRegistry', 'sessions']
+export async function apply(ctx) {
+  // 在浏览器首次创建会话之前注册本版专属目录。保留用户已添加的其他工作区。
+  const office = process.env.YUNFAN_OFFICE
+  if (office) {
+    await ctx.workspaceRegistry.initializeDefault(async () => office)
+    await ctx.workspaceRegistry.create(office)
+  }
   const disposers = []
   const mount = (scope) => { for (const route of routes(scope)) disposers.push(scope.connection.fetch.register(route)) }
   ctx.inject(['connection','tools'], mount)
