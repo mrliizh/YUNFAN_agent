@@ -21,19 +21,20 @@ PAIR_ENV="$ROOT/../../云帆Work-2.0/Yunfan-Work-Standard/yunfan.env"
 if [ ! -f "$PAIR_ENV" ]; then
   fail '请先配置原课堂版账号。'
 fi
-# 只读约定的变量，不执行配置里的命令。
+# 课堂版只提供 OA、知识库及代理配置。模型凭据从独立的 DeepSeek Harness 读取。
 unset AIHUBMIX_API_KEY YUNFAN_OA_KEY YUNFAN_KB_KEY YUNFAN_KB_URL YUNFAN_OA_URL
 while IFS= read -r line || [ -n "$line" ]; do
   line=${line%$'\r'}
   key=${line%%=*}
   value=${line#*=}
   case "$key" in
-    AIHUBMIX_API_KEY|YUNFAN_OA_KEY|YUNFAN_OA_URL|YUNFAN_KB_KEY|YUNFAN_KB_URL|NO_PROXY|no_proxy)
+    YUNFAN_OA_KEY|YUNFAN_OA_URL|YUNFAN_KB_KEY|YUNFAN_KB_URL|NO_PROXY|no_proxy)
       case "$value" in \"*\") value=${value:1:${#value}-2};; \'*\') value=${value:1:${#value}-2};; esac
       export "$key=$value" ;;
   esac
 done < "$PAIR_ENV"
-for key in AIHUBMIX_API_KEY YUNFAN_OA_URL YUNFAN_OA_KEY YUNFAN_KB_URL YUNFAN_KB_KEY; do
+unset line value
+for key in YUNFAN_OA_URL YUNFAN_OA_KEY YUNFAN_KB_URL YUNFAN_KB_KEY; do
   [ -n "${!key:-}" ] || fail "请在 yunfan.env 中填写 $key。"
 done
 plugin="$ROOT/plugins/weknora"
@@ -62,6 +63,15 @@ workdir="$ROOT/../办公区"
 mkdir -p "$workdir/云帆Work产出"
 cd "$workdir"
 export YUNFAN_OFFICE="$(pwd -P)"
+# 云帆的 DSH_HOME 隔离了会话与插件，模型只复用当前用户 DSH 中的这一项。
+# 禁止将密钥写到项目或日志，解析失败时停止，不回退到课堂版。
+AIHUBMIX_API_KEY="$(/usr/bin/ruby --disable-gems -ryaml -e '
+  config = YAML.safe_load(File.read(ARGV.fetch(0), encoding: "UTF-8"))
+  key = config.dig("refs", "AIHUBMIX_API_KEY")
+  exit 1 unless key.is_a?(String) && key.match?(/\Ask-[A-Za-z0-9._~-]+\z/)
+  STDOUT.write(key)
+' "$HOME/.dsh/.credentials.yaml" 2>/dev/null)" || fail '无法读取 DeepSeek Harness 的模型凭据，请检查 DSH 中的 AIHubMix 配置。'
+export AIHUBMIX_API_KEY
 case "${1:-}" in
   --check)
     "$DSH" --profile yunfan --dump-config >/dev/null
@@ -72,7 +82,7 @@ case "${1:-}" in
         [ -r "$base/node_modules/$mod/package.json" ] || fail '插件目录不完整。'
       done
     done
-    echo '网页版配置解析通过，两个入口的插件路径均已核实。请在连接器里检查账号和服务。' ;;
+    echo '已读取 DeepSeek Harness 模型凭据，网页版配置解析通过，两个入口的插件路径均已核实。' ;;
   --web)
     shift
     exec "$DSH" --profile yunfan --host 127.0.0.1 --port "${YUNFAN_PORT:-3092}" "$@" ;;
