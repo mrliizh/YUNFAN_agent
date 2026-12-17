@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {approvalIssue,discountApproval,quoteGapIssue} from './discount.js'
 
 const oa='mcp__yunfan_oa__'
 const personal=new Set([oa+'list_my_applications',oa+'get_application'])
@@ -57,6 +58,8 @@ export function conflicts(text,index){
 }
 const evidence=text=>({id:randomUUID(),role:'user',source:{kind:'yunfan-citation'},content:[{type:'text',text}]})
 const state=()=>({ok:false,index:new Map(),pending:new Set(),seen:new Set(),reply:'',correcting:false,wrote:false})
+const approval=t=>discountApproval(t?.discountForm,t?.comparison?.折扣,t?.identity)
+const quoteIssue=(value,t)=>quoteGapIssue(value,t?.comparison)??approvalIssue(value,t?.comparison,approval(t))
 export function install(ctx){
   const bySession=new WeakMap()
   const get=a=>a?.session&&bySession.get(a.session)
@@ -70,16 +73,30 @@ export function install(ctx){
   })
   const denial=exec=>{
     const t=get(exec.agent)
-    if(t?.correcting)return '仅校正引文，不能调用工具。'
+    if(t?.correcting)return '仅校正答复，不能调用工具。'
+    if(exec.name==='ask_user_question')return quoteIssue(JSON.stringify(exec.arguments),t)
     if(personal.has(exec.name)&&!t?.ok)return '本轮尚未成功核实本人。先单独调用 whoami，成功后再查询本人单据。'
   }
   ctx.tools.guard?.(denial)
   ctx.on('tools/result',(exec,res)=>{
     const t=get(exec.agent)
     if(!t)return
+    if(exec.name==='yunfan_check'&&(exec.arguments?.quote_comparison||exec.arguments?.quote)){
+      let data=unpack(res)
+      if(typeof data==='string'){
+        try{data=JSON.parse(data)}catch{data=undefined}
+      }
+      t.comparison=data?.报价对比
+    }
     if(exec.name===oa+'whoami'){
       if(!t.pending.delete(exec.callId))return
-      t.ok=identified(unpack(res))&&t.pending.size===0
+      const person=unpack(res)
+      t.ok=identified(person)&&t.pending.size===0
+      t.identity=t.ok?person:undefined
+    }
+    if(exec.name===oa+'get_form_schema'&&exec.arguments?.form_code==='DISCOUNT'){
+      t.discountForm=unpack(res)
+      t.checkedDiscount=true
     }
     if(!res?.isError&&(exec.name==='weknora_search'||exec.name==='weknora_read_document'))addSources(t.index,unpack(res))
   })
@@ -93,16 +110,28 @@ export function install(ctx){
       t.seen.add(no)
       lines.push(title?'《'+title+'》'+no:no+' 标题存在冲突，不能据此引用')
     }
-    if(!lines.length)return decision
-    return {...decision,messages:[...decision.messages,evidence('本轮知识库文号与原题名，引用时按原文配对，只用与结论相关的条款。\n'+lines.join('\n'))]}
+    const extra=[]
+    if(lines.length)extra.push(evidence('本轮知识库文号与原题名，引用时按原文配对，只用与结论相关的条款。\n'+lines.join('\n')))
+    if(t.comparison){
+      const note=approval(t)?.note??(t.checkedDiscount?
+        '本轮未核实完整的折扣分档。只比较金额并澄清计价单位，审批层级待核实。':
+        '试算结果只有金额。请先用 get_form_schema 查 DISCOUNT 表单，再说明折扣审批依据，不能按总价推断。')
+      if(note!==t.lastApprovalNote){
+        t.lastApprovalNote=note
+        extra.push(evidence(note+' 单价和整单两种方案的金额都已试算。待本人选择的是计价单位，选定后还需单独核对最终报价。'))
+      }
+    }
+    return extra.length?{...decision,messages:[...decision.messages,...extra]}:decision
   })
   ctx.on('agent/turn-stopping',({agent,signal})=>{
     const t=get(agent)
     if(!t||t.wrote||t.correcting||signal?.aborted)return
     const fixes=conflicts(t.reply,t.index)
-    if(fixes.length){
+    const issue=t.comparison&&quoteIssue(t.reply,t)
+    if(fixes.length||issue){
       t.correcting=true
-      agent.inject(evidence('前一答复的书名和本轮检索文号不一致。请用下列原题名给出一份简短更正版，保留已经核实的金额、适用范围和条款，不调用工具，不办理业务。\n'+fixes.join('\n')))
+      const guidance=fixes.length?'前一答复的书名和本轮检索文号不一致。请按原题名更正。\n'+fixes.join('\n'):''
+      agent.inject(evidence([guidance,issue,'给出一份简短更正版，保留已核实的事实和待用户选择的问题，不调用工具，不办理业务。'].filter(Boolean).join('\n')))
     }
   })
   return exec=>{
@@ -111,6 +140,7 @@ export function install(ctx){
     const t=get(exec.agent)
     if(t&&exec.name===oa+'whoami'){
       t.ok=false
+      t.identity=undefined
       t.pending.add(exec.callId)
     }
     if(t&&/(?:^|__)(submit|withdraw)_application$/.test(exec.name))t.wrote=true

@@ -1023,6 +1023,7 @@ body:has(.yf-connectors) .yf-rail .yf-plug{background:var(--yf-solid);color:var(
         if (id==="yunfan_check") {
           const notes=[];
           if (body?.报价?.成交价!=null) notes.push("折后成交价 "+money(body.报价.成交价));
+          if (body?.报价对比) notes.push("原价差 "+money(body.报价对比.原价差额), "成交价差 "+money(body.报价对比.成交价差额));
           if (body?.合计元!=null) notes.push(money(body.合计元));
           if (body?.费用分析) notes.push("核算部门差额");
           note=notes.join("　·　") || body?.今天;
@@ -1030,7 +1031,7 @@ body:has(.yf-connectors) .yf-rail .yf-plug{background:var(--yf-solid);color:var(
       } else if (uncertain || (write && !settled)) note = "如未收到回执，请先查单核实，勿重复办理";
       else if (invalidRead) note = "未取得匹配的单据详情，请核对单号和访问权限";
       else if (state==="fail") note = Array.isArray(body?.violations) && body.violations.map(x=>x?.code || x?.rule).filter(Boolean).join("、") || "查看执行详情";
-      const label=id==="yunfan_check" && !args?.lines && !args?.rows && !args?.quote && !body?.报价 && !body?.明细 ? "核对日期" : stages[id];
+      const label=id==="yunfan_check" && !args?.lines && !args?.rows && !args?.quote && !args?.quote_comparison && !body?.报价 && !body?.报价对比 && !body?.明细 ? "核对日期" : stages[id];
       const item={name,id,system,state,write,label,received,uncertain,note:String(note||"").slice(0,120)};
       if (state==="ok" && id==="yunfan_check" && Array.isArray(body?.明细) && body.明细.length>1) {
         item.parts=body.明细.map(r=>money(r?.单价)+" × "+r?.数量).join("、").slice(0,130);

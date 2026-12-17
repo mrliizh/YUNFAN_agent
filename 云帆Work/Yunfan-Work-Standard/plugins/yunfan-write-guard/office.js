@@ -41,13 +41,36 @@ function compare(rows) {
   return { 单位:'元', 部门数:departments.length, 实际合计:actual/100, 预算合计:budget/100,
     净差额:(actual-budget)/100, 超支部门数:over.length, 超支额合计:sum(over), 前三名:top, 前三名超支合计:sum(top), 部门明细:departments }
 }
-export function calculate({ rows, lines, quote, start_date, end_date, deadline_days }, now) {
+// 两套方案各自按整单原价打折，先四舍五入到分，再求差。
+function discountedCents(price, discount) {
+  const rate = cents(discount)
+  if (price === 0 || rate === 0 || rate > 1000) throw Error('请核对原价和折扣，8.5 折填 8.5')
+  return Math.round(integer(price * rate) / 1000)
+}
+function compareQuotes({amount, quantity, discount}) {
+  const whole = cents(amount)
+  const byUnit = integer(whole * integer(quantity, 2))
+  const unitDeal = discountedCents(byUnit, discount)
+  const wholeDeal = discountedCents(whole, discount)
+  const originalGap = (byUnit - whole) / 100
+  const dealGap = (unitDeal - wholeDeal) / 100
+  const yuan = n => n.toLocaleString('zh-CN', {maximumFractionDigits:2}) + ' 元'
+  return {
+    数量:quantity, 折扣:discount, 待本人选择:true,
+    按单价:{原价合计:byUnit / 100, 成交总价:unitDeal / 100},
+    按整单:{原价合计:whole / 100, 成交总价:wholeDeal / 100},
+    原价差额:originalGap, 成交价差额:dealGap,
+    差额说明:'原价相差 ' + yuan(originalGap) + '，折后成交价相差 ' + yuan(dealGap) + '。'
+  }
+}
+export function calculate({ rows, lines, quote, quote_comparison, start_date, end_date, deadline_days }, now) {
   const result = { ...calendar(now) }
+  if (quote_comparison != null) {
+    if (quote != null || lines != null || rows != null) throw Error('比较两种计价方式时请单独传 quote_comparison，选定后再用 quote 核价。')
+    result.报价对比 = compareQuotes(quote_comparison)
+  }
   if (quote != null) {
-    const price = cents(quote.list_price), rate = cents(quote.discount)
-    if (price === 0 || rate === 0 || rate > 1000) throw Error('请核对原价和折扣，8.5 折填 8.5')
-    const scaled = integer(price * rate)
-    result.报价 = { 原价:quote.list_price, 折扣:quote.discount, 成交价:Math.round(scaled / 1000) / 100 }
+    result.报价 = { 原价:quote.list_price, 折扣:quote.discount, 成交价:discountedCents(cents(quote.list_price), quote.discount) / 100 }
   }
   if (start_date != null || end_date != null || deadline_days != null) {
     const start = date(start_date), end = date(end_date)
@@ -76,8 +99,13 @@ export function calculate({ rows, lines, quote, start_date, end_date, deadline_d
 const day = { type: 'string', description: 'YYYY-MM-DD，按上海时间' }
 export const officeTool = {
   name: 'yunfan_check', host: 'independent', isConcurrencySafe: () => true,
-  description: '只读。空参数查今天和上、本、下周各日日期。可传起止日算天数、晚数和距今时间，deadline_days 取现行报销期限。lines 计算同一业务单价×数量和总额，已是总额时数量填 1。独立业务分开核算。折扣成交价用 quote，8.5 折传 discount=8.5，不把原价和优惠券一起相加。可传 query_expense_stats 的完整 rows 计算部门超支排名、前三名合计与净差额。不会核准或提交单据。',
+  description: '只读。空参数查今天和上、本、下周各日日期。可传起止日算天数、晚数和距今时间，deadline_days 取现行报销期限。lines 计算同一业务单价×数量和总额，已是总额时数量填 1。独立业务分开核算。多份报价的单价和整单口径待选时，单独用 quote_comparison 对比两套原价、成交价和差额。已确定的折扣成交价用 quote，8.5 折传 discount=8.5，不把原价和优惠券一起相加。可传 query_expense_stats 的完整 rows 计算部门超支排名、前三名合计与净差额。不会核准或提交单据。',
   parameters: { type:'object', additionalProperties:false, properties:{
+    quote_comparison:{type:'object',additionalProperties:false,required:['amount','quantity','discount'],properties:{
+      amount:{type:'number',minimum:0.01,description:'用户给出的标准价，换算为元，尚未乘数量'},
+      quantity:{type:'integer',minimum:2,description:'席位数或份数'},
+      discount:{type:'number',minimum:0.01,maximum:10,description:'折数，如八五折填 8.5'}
+    }},
     quote:{type:'object',additionalProperties:false,required:['list_price','discount'],properties:{
       list_price:{type:'number',minimum:0.01},discount:{type:'number',minimum:0.01,maximum:10}
     }},

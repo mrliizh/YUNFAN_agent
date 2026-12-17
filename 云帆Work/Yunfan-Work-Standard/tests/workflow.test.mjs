@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
+import { calculate } from '../plugins/yunfan-write-guard/office.js'
 
 // 加载浏览器插件的实际工厂，只在这个进程暴露纯投影与卡片交互函数。
 function load() {
@@ -21,6 +22,13 @@ function project(roots,status='closed'){
 }
 const oa=(name,data)=>({name:'mcp__yunfan_oa__'+name,kind:'tool-result',content:[{type:'text',text:JSON.stringify(data)}]})
 const bill={application_no:'TR-20261214-001',status:'审批中',amount:4650}
+test('工作台分列原价差与成交价差，试算不会显示为已提交',()=>{
+  const body=calculate({quote_comparison:{amount:10000,quantity:100,discount:8.5}})
+  const view=project([{name:'yunfan_check',kind:'tool-result',content:[{type:'text',text:JSON.stringify(body)}]}])
+  assert.equal(view.calls[0].label,'核算')
+  assert.equal(view.calls[0].note,'原价差 ¥990,000　·　成交价差 ¥841,500')
+  assert.equal(view.calls[0].write,false)
+})
 test('查询历史申请不能算提交，纯模型文本不构成回执',()=>{
   const result=project([oa('get_application',bill)])
   assert.equal(result.readOnly,true)
