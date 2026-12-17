@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>云帆 Work · __VERSION__</title>
+<link rel="icon" href="/sail.svg"><link rel="stylesheet" href="/cards.css"><link rel="stylesheet" href="/work.css">
+<link rel="stylesheet" href="/login.css">
+</head><body>
+<section id="login" aria-label="登录云帆 Work">
+  <div class="scene">
+    <div class="wordmark"><img src="/sail.svg" alt="" width="40" height="40">云帆 Work</div>
+    <div class="lead"><h1>一站式办公助手</h1><p>查制度、办审批、做报表，从这里开始。</p></div>
+  </div>
+  <div class="access">
+    <form id="signIn" autocomplete="off" method="post">
+      <div class="wordmark"><img src="/sail.svg" alt="" width="36" height="36">云帆 Work</div>
+      <h2>登录工作台</h2>
+      <p class="intro">用本人的 OA Key 登录，即可对话和查制度。</p>
+      <label for="oaKey">课堂 OA Key</label>
+      <div class="secret">
+        <input type="password" id="oaKey" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="512" placeholder="粘贴你的 OA Key" required>
+        <button type="button" id="reveal" aria-label="显示密钥" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button>
+      </div>
+      <label class="ack"><input type="checkbox" id="consent" required><span>我了解课堂 OA 和知识库使用明文 HTTP，密钥和数据可能被截取。对话及必要资料会发送给模型服务。我同意仅使用课堂专用 Key 和虚构资料。</span></label>
+      <button type="submit" id="enter">登录</button>
+      <div id="feedback" role="alert"></div>
+      <details><summary>如何获取 OA Key？</summary><p>请使用课堂开户时领取的个人 OA Key。没有账号时请联系授课老师。模型和知识库由站点统一提供。</p></details>
+    </form>
+    <div class="privacy"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>仅当前页面保留登录状态，刷新或退出后清空</div>
+  </div>
+</section>
+<div id="workspace" hidden inert>
+<nav id="rail" aria-label="应用">
+<button data-action="home" aria-label="首页" class="logobtn"><img src="/sail.svg" alt=""></button>
+<button data-action="home" title="工作台" class="active" data-i="chat"></button>
+<button data-action="search" title="搜索最近任务" data-i="search"></button><hr>
+<button data-action="account" title="我的账号" data-i="user"></button>
+<button class="foot" data-action="about" title="使用说明与隐私" data-i="settings"></button>
+</nav>
+<div id="shade" hidden></div>
+<aside id="side">
+<div class="sideTitle"><strong>工作台</strong><button data-action="toggle" title="收起侧栏" data-i="panel"></button></div>
+<button data-action="new" class="dark add" data-i="plus">新建任务</button>
+<div class="caption">常用功能</div>
+<div id="navItems">
+<button data-action="bills" data-i="doc">我的单据</button><button data-action="kb" data-i="book">资料库</button>
+<button data-action="skills" data-i="spark">技能</button><button data-action="account" data-i="user">我的账号</button></div>
+<div class="caption recent">最近任务<button data-action="search" data-i="search" title="搜索最近任务"></button></div>
+<div id="recent"></div>
+<button id="identity" data-action="account"></button>
+</aside>
+<main>
+<header><button id="menu" data-action="toggle" data-i="panel" aria-label="菜单"></button><button data-action="home" id="title">云帆 Work</button><span class="badge">__VERSION__</span>
+<div class="tools"><button class="light" data-i="doc" data-action="bills">我的单据</button><button id="connection" data-action="account" class="dark" data-i="user">我的账号</button><button id="logout" data-action="logout" title="退出登录" aria-label="退出登录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="19" height="19" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg></button></div></header>
+<section id="desk">
+<div id="scroll">
+<div id="home" class="yf-home">
+<div class="yf-welcome"><img src="/sail.svg" width="59" height="59" alt="">
+<strong role="heading" aria-level="1">你好，今天想办点什么？</strong><span>查制度、办审批、做报表，都可以交给云帆。</span></div>
+<div class="yf-cards">
+<button class="yf-progress" data-action="bills"><svg id="waves" class="yf-waves" viewBox="0 0 240 90" preserveAspectRatio="none" aria-hidden="true"></svg>
+<span class="yf-cap" data-i="clock">审批进度<span data-i="arrow"></span></span><span id="pending" class="yf-number"></span><span id="approver" class="yf-detail"></span></button>
+<span class="yf-forms"><span class="yf-cap">常用申请</span></span>
+<span class="yf-ask"><span class="yf-cap" data-i="spark">试试这样问<button data-action="shuffle" title="换个问题" data-i="refresh"></button></span>
+<button data-action="suggest" class="yf-suggestion"><span id="suggestion"></span><span>填入对话 ↗</span></button></span>
+</div><div class="yf-shortcuts"></div></div>
+<div id="chat" hidden aria-live="polite"></div>
+</div>
+<div id="bottom">
+<div class="meta"><span data-i="folder">当前会话</span><span id="scope"></span></div>
+<div id="composer">
+<textarea id="input" autocomplete="off" rows="2" maxlength="8000" placeholder="描述你的任务，或选择上方的常用申请" aria-label="描述你的任务"></textarea>
+<div class="row"><button title="选择技能" data-action="skills" class="plus" data-i="plus"></button>
+<button data-action="account" id="accountState"></button>
+<select id="model" aria-label="选择模型"><option>deepseek-v4.1-flash</option><option>deepseek-v4-pro</option></select>
+<button class="dark" id="send" data-i="up">发送</button></div>
+</div>
+<div id="hint">仅限课堂虚构资料。刷新清空密钥与会话，提交或撤回需本人确认。</div>
+</div>
+</section>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="dialogHead"><h2 id="modalTitle"></h2><button id="close" data-i="x" title="关闭"></button></div><div id="inside"></div></dialog>
+<div id="toast" hidden role="status"></div>
+</div>
+<noscript>请启用 JavaScript 后使用云帆 Work。</noscript>
+<script type="module" src="/app.js"></script>
+</body></html>

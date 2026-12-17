@@ -111,3 +111,13 @@ test('网页版与桌面入口使用相同的模型等待上限、重试次数�
   for(const text of ['streamIdleTimeoutMs: 35000','maxRetries: 1','requestTimeoutMs: 12000','先单独调用 mcp__yunfan_oa__whoami'])assert.ok(c.includes(text))
  }
 })
+test('桌面、评测和独立网页版从首句到追问使用同一语言要求，允许外语任务和原文引用',()=>{
+ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
+ const profile=name=>read('Yunfan-Work-Standard/home/profiles/'+name+'/cordis.patch.yml')
+ const rule=profile('yunfan').match(/^ +\d+\. (从第一句.*)$/mu)?.[1]
+ assert.match(rule,/简体中文.*进度说明.*追问.*最终答复/u)
+ assert.match(rule,/调用前不写开场白/u)
+ assert.match(rule,/编号.*原文引用.*外语或翻译/u)
+ assert.ok(profile('desktop').includes(rule))
+ assert.ok(read('web/site/lib/agent.js').includes(rule))
+})

@@ -1,0 +1,1 @@
+{"name":"yunfan-work-web","version":"__VERSION__","private":true,"type":"module","engines":{"node":"22.x"},"dependencies":{"docx":"9.5.1","exceljs":"4.4.0","pptxgenjs":"4.0.1"}}
