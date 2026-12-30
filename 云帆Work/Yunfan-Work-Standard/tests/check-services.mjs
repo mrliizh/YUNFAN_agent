@@ -118,7 +118,7 @@ async function main() {
   const expected = JSON.parse(readFileSync(join(root,'Yunfan-Work-2.0/reference/2026Q3.json'),'utf8'))
   const file = join(root,'Yunfan-Work-2.0/reference/forms.json')
   const templates = existsSync(file) ? JSON.parse(readFileSync(file,'utf8')) : null
-  const req = createRequire(join(root,'.runtime/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/package.json'))
+  const req = createRequire(join(process.execPath,'../../Resources/app.asar/dsh/package.json'))
   const entry = req.resolve('@deepseek-ai/dsh-mcp-client')
   const {Context} = await import(createRequire(entry).resolve('@deepseek-ai/cordis'))
   const mcp = await import(entry)

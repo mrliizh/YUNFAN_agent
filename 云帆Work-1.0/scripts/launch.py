@@ -3,11 +3,15 @@ import os, socket, subprocess, sys, re
 from account import load, ROOT, FIELDS, SetupError
 from profile import build
 
-runtime = ROOT/'.runtime/DeepSeek Harness.app/Contents/Resources/runtime'
+runtime = Path('/Applications/DeepSeek Harness.app/Contents/Resources/runtime')
 dsh = runtime/'cli/bin/dsh'
 work = ROOT/'办公区'
 def start():
     os.umask(0o077)
+    if not os.access(dsh, os.X_OK):
+        raise SetupError('请先在「应用程序」安装 DeepSeek Harness。')
+    if not os.access(runtime/'primary-runtime/dependencies/python/bin/python3', os.X_OK):
+        raise SetupError('DeepSeek Harness 缺少办公文件所需的 Python 运行环境。')
     cfg=load()
     if any(not cfg.get(key) for key in FIELDS):
         raise SetupError('请先通过「配置课堂账号」补齐课堂密钥。')

@@ -45,7 +45,7 @@ def product(v,out):
     files["yunfan"]=(HERE/"yunfan").read_bytes()
     files["README.md"]=(HERE/"guide.md").read_text().replace("@VERSION@",v).replace("@COMMIT@",commit).replace("@PORT@",{"1.0":"3090","2.0":"3091","2.1":"3092"}[v]).encode()
     meta=dict(version=v,tag="v"+v,commit=commit,platform="macOS-arm64",flavor="cli-web",
-              sharedHost=dict(name="DeepSeek Harness",supported=["0.3.0-rc.1","0.3.0-rc.2"],included=False),plugin=dict(version="0.1.0",url=NPM,sha256=KB),
+              sharedHost=dict(name="DeepSeek Harness",supported=["0.3.0-rc.1","0.3.0-rc.2","0.3.0-rc.4"],included=False),plugin=dict(version="0.1.0",url=NPM,sha256=KB),
               sha256={n:hashlib.sha256(b).hexdigest() for n,b in files.items()})
     files["manifest.json"]=(json.dumps(meta,indent=2,ensure_ascii=False)+"\n").encode()
     return files

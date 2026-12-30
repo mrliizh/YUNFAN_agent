@@ -7,13 +7,13 @@
 | 目录 | 用途 | 本机端口 |
 | --- | --- | --- |
 | [云帆Work/](云帆Work/) | 唯一开发目录，升级不改名 | 3092 |
-| [云帆Work-2.0/](云帆Work-2.0/) | 冻结的课堂对照版。开发版还从这里读取本机运行程序和课堂配置 | 3091 |
+| [云帆Work-2.0/](云帆Work-2.0/) | 冻结的课堂对照版。开发版仍从这里读取课堂 OA 和知识库配置 | 3091 |
 | [云帆Work-1.0/](云帆Work-1.0/) | 冻结的早期版本，用于演示和历史评测对照 | 3090 |
 | [版本记录/](版本记录/说明.md) | 根据 Git 历史在本机生成可展开的版本对比页 | — |
 
 已经配好环境的 Mac 可双击 [启动云帆Work.command](云帆Work/启动云帆Work.command)。使用说明和课堂服务检查见[工作台说明](云帆Work/Yunfan-Work-Standard/README.md)。本机端口只用于区分工作台，三版可以连接同一个课堂 OA 账号。
 
-Git 保存源代码和测试。仅克隆仓库可运行以下离线验证，启动工作台还需本机 DeepSeek Harness、配套的运行目录和个人配置。保留两个课堂目录，直至在独立环境完成运行程序和配置迁移，并验证启动、会话、文件输出和历史复测。密钥、会话、办公文件、运行程序和个人备份不提交。
+Git 保存源代码和测试。仅克隆仓库可运行以下离线验证，三个本机工作台均调用 `/Applications/DeepSeek Harness.app`，已用 0.3.0-rc.4 验证。每版保留独立的配置、会话和办公区。请保留两个课堂目录，开发版仍需 2.0 的课堂配置，历史评测依赖 1.0。密钥、会话、办公文件、运行程序和个人备份不提交。
 
 ## 先验证，再提交
 
@@ -45,7 +45,7 @@ git diff -M --stat v2.1 HEAD
 
 - 日常改动留在 Git。课堂对照版和历史快照保留原标签，未复原或未验证的旧代码不补发为可运行版本。
 - 需要分发时，为经过验收的标签写清功能、兼容性、更改和已知限制。候选版使用预发布。正式版附上与该标签对应的干净安装包或工作台插件包、安装说明和 SHA-256 校验值。
-- 本项目由宿主加载脚本与插件。现有工作目录依赖 2.0 的本机资源。先按受控文件清单打包，列出所需的宿主和配置，在没有旧目录的环境验证安装与启动，再发布。禁止把使用过的工作目录整体压缩上传。
+- 本项目由宿主加载脚本与插件。现有开发目录依赖 2.0 的本机课堂配置。先按受控文件清单打包，列出所需的宿主和配置，在没有旧目录的环境验证安装与启动，再发布。禁止把使用过的工作目录整体压缩上传。
 - [GitHub 自动附带的 ZIP 和 tar 包](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)包含该标签对应的仓库源码。可运行文件须作为单独附件准备。此处的校验只覆盖源码和版本一致性，不会替代安装验收或自动发布。
 
 参考 [OpenAI Python SDK 的项目元数据](https://github.com/openai/openai-python/blob/main/pyproject.toml) 和[变更记录](https://github.com/openai/openai-python/blob/main/CHANGELOG.md)、[GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow)、[GitHub 发布说明](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)及[语义化版本规范](https://semver.org/lang/zh-CN/)。本项目保留课堂对照目录和本机验证入口。

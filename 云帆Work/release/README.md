@@ -1,6 +1,6 @@
 # 云帆 Work 历史版命令行发行包
 
-适用于 Apple 芯片 Mac。解压后用 `./yunfan check`、`./yunfan configure`、`./yunfan`。不使用图形安装器。预先安装一份 DeepSeek Harness 0.3.0-rc.1 或 0.3.0-rc.2，三个版本共用。运行时不由本项目分发或下载。
+适用于 Apple 芯片 Mac。解压后用 `./yunfan check`、`./yunfan configure`、`./yunfan`。不使用图形安装器。预先安装一份 DeepSeek Harness 0.3.0-rc.1、0.3.0-rc.2 或 0.3.0-rc.4，三个版本共用。运行时不由本项目分发或下载。
 
 ## 构建
 

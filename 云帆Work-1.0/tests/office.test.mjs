@@ -31,7 +31,7 @@ test('角色和外部工具隔离',()=>{
   assert.ok(enforce('approval',{name:'mcp__yunfan_oa__query_expense_stats',arguments:{}}))
 })
 process.env.YF_WORK=resolve('验收/临时/离线样例')
-process.env.YF_PYTHON=resolve('.runtime/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/python/bin/python3')
+process.env.YF_PYTHON='/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/python/bin/python3'
 mkdirSync(process.env.YF_WORK,{recursive:true})
 for(const kind of ['xlsx','docx','pptx'])test('离线生成并回读 '+kind,async()=>{
   const output=await officeDefinition(()=>state).execute({kind,...args,quarter:q},{signal:AbortSignal.timeout(18000)})

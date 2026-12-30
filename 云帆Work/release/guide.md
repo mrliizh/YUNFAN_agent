@@ -1,6 +1,6 @@
 # 云帆 Work @VERSION@ · 命令行启动
 
-适用于 Apple 芯片 Mac。需要 macOS 13 或更高版本，且已安装 DeepSeek Harness 0.3.0-rc.1 或 0.3.0-rc.2。各版本共用同一份宿主，包内不含宿主，不会下载或升级它。无需其他云帆版本、系统 Python 或 Node.js。
+适用于 Apple 芯片 Mac。需要 macOS 13 或更高版本，且已安装 DeepSeek Harness 0.3.0-rc.1、0.3.0-rc.2 或 0.3.0-rc.4。各版本共用同一份宿主，包内不含宿主，不会下载或升级它。无需其他云帆版本、系统 Python 或 Node.js。
 
 ## 启动
 

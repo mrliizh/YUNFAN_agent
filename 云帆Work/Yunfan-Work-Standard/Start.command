@@ -17,7 +17,7 @@ if [ "${1:-}" = --version ]; then
 fi
 export YUNFAN_VERSION
 export DSH_HOME="$ROOT/home"
-APP="$ROOT/../.runtime/DeepSeek Harness.app/Contents"
+APP="/Applications/DeepSeek Harness.app/Contents"
 officebin="$APP/Resources/runtime/primary-runtime/dependencies/python/bin"
 if [ -x "$officebin/python3" ]; then
   export PATH="$officebin:$PATH"
@@ -27,7 +27,10 @@ export AGENTS_HOME="$DSH_HOME/agents"
 export DSH_PERMISSION_MODE=workspace-write
 DSH="$APP/Resources/runtime/cli/bin/dsh"
 [ -x "$DSH" ] && [ -x "$APP/MacOS/DeepSeek Harness" ] || fail '请将 DeepSeek Harness 桌面版安装到「应用程序」。'
-[ "$("$DSH" --version)" = "0.3.0-rc.1" ] || fail '此课堂版本配套 DeepSeek Harness 0.3.0-rc.1，请核对版本。'
+case "$("$DSH" --version)" in
+  0.3.0-rc.1|0.3.0-rc.2|0.3.0-rc.4) ;;
+  *) fail '请核对「应用程序」中的 DeepSeek Harness 版本。已适配 0.3.0-rc.1、rc.2、rc.4。' ;;
+esac
 PAIR_ENV="$ROOT/../../云帆Work-2.0/Yunfan-Work-Standard/yunfan.env"
 if [ ! -f "$PAIR_ENV" ]; then
   fail '请先配置原课堂版账号。'

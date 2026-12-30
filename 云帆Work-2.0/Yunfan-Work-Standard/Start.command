@@ -5,7 +5,7 @@ umask 077
 cd "$(dirname "$0")"
 ROOT="$PWD"
 export DSH_HOME="$ROOT/home"
-APP="$ROOT/../.runtime/DeepSeek Harness.app/Contents"
+APP="/Applications/DeepSeek Harness.app/Contents"
 officebin="$APP/Resources/runtime/primary-runtime/dependencies/python/bin"
 if [ -x "$officebin/python3" ]; then
   export PATH="$officebin:$PATH"
@@ -16,7 +16,10 @@ export DSH_PERMISSION_MODE=workspace-write
 DSH="$APP/Resources/runtime/cli/bin/dsh"
 fail() { echo "云帆 Work 启动失败。$1" >&2; exit 1; }
 [ -x "$DSH" ] && [ -x "$APP/MacOS/DeepSeek Harness" ] || fail '请将 DeepSeek Harness 桌面版安装到「应用程序」。'
-[ "$("$DSH" --version)" = "0.3.0-rc.1" ] || fail '此课堂版本配套 DeepSeek Harness 0.3.0-rc.1，请核对版本。'
+case "$("$DSH" --version)" in
+  0.3.0-rc.1|0.3.0-rc.2|0.3.0-rc.4) ;;
+  *) fail '请核对「应用程序」中的 DeepSeek Harness 版本。已适配 0.3.0-rc.1、rc.2、rc.4。' ;;
+esac
 if [ ! -f yunfan.env ]; then
   cp yunfan.env.example yunfan.env
   echo '已创建 yunfan.env，请填入三项课堂密钥，保存后重新打开。也可以复制自己的第一阶段配置。'
